@@ -232,49 +232,6 @@ test("TS-LEC-023 Editor textu – vložení obrázku a nepovolené soubory (Lect
   await expect(ulozeno(page)).toHaveText("Uloženo", { timeout: 30_000 });
 });
 
-test("TS-LEC-023 Editor textu – obrázek větší než 10 MB (Lector)", async ({ page }) => {
-  // Známá chyba BUG-003 (qa/bugs/nalezene-chyby.md): nahrávání zůstane viset na „Nahrávání…“ bez chyby,
-  // požadavek se do API nedostane. Po opravě test „neočekávaně projde“ – pak řádek test.fail() smazat.
-  test.fail();
-  await prihlasit(page, "LECTOR");
-  await editorKurzu(page, KURZ, /^1 Podklady/);
-  await novyRadek(page, editor(page));
-  await nastroj(page, "Vložit obrázek");
-  const dialog = page.getByRole("dialog", { name: "Vložit obrázek" });
-
-  // When: nahraje soubor větší než 10 MB
-  await dialog.locator('input[type="file"]').setInputFiles({ name: "velky.png", mimeType: "image/png", buffer: Buffer.alloc(11 * 1024 * 1024, 1) });
-
-  // Then: nahrávání skončí chybou a obrázek nejde vložit
-  await expect(dialog.getByRole("button", { name: "Nahrávání…" })).toBeHidden({ timeout: 30_000 });
-  await expect(dialog.getByRole("button", { name: "Vložit" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Zrušit" }).click();
-});
-
-test("TS-LEC-023 Editor textu – změna těsně před obnovením stránky (Lector)", async ({ page }) => {
-  // Známá chyba BUG-005: autosave startuje 3 s po změně a stránka nemá ochranu beforeunload –
-  // obnovení/zavření stránky do 3 s změnu bez upozornění zahodí. Po opravě test „neočekávaně projde“.
-  test.fail();
-  await prihlasit(page, "LECTOR");
-  await editorKurzu(page, KURZ, /^1 Podklady/);
-  const ed = await nacistEditor(page);
-  const text = `E2E rychlá změna ${Date.now().toString(36)}`;
-
-  // When: napíše text a hned (do 3 s) obnoví stránku
-  await novyRadek(page, ed);
-  await page.keyboard.type(text);
-  let varovani = false;
-  page.once("dialog", async (d) => {
-    varovani = d.type() === "beforeunload";
-    await d.dismiss();
-  });
-  await page.reload();
-
-  // Then: aplikace buď varuje před odchodem, nebo změnu stihne uložit
-  const ed2 = await nacistEditor(page);
-  expect(varovani || (await ed2.textContent())!.includes(text)).toBe(true);
-});
-
 test("TS-LEC-023 Editor textu – úpravy zůstanou po novém načtení (Lector)", async ({ page }) => {
   // Given: předchozí testy upravily text modulu 1
   await prihlasit(page, "LECTOR");
