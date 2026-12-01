@@ -4,6 +4,8 @@ Modul je kapitola kurzu. Nese název, perex, vazby na číselníky a jeden learn
 
 Kurz, jeho stavy a editovatelnost popisuje [`courses`](../courses/README.md). Learn blok řeší [`activities`](../activities/README.md), testy modulu [`assessments`](../assessments/README.md).
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Pojmy
 
 | Pojem | Význam |
@@ -18,6 +20,20 @@ Kurz, jeho stavy a editovatelnost popisuje [`courses`](../courses/README.md). Le
 | Obrázek | `image_path` (soubor v SeaweedFS). Generuje ho AI na vyžádání lektora, viz [`agents`](../agents/README.md). `null` = modul obrázek nemá. |
 | Myšlenková mapa | `mindmap` (JSONB strom `{root, branches: [{label, children}]}`) a odvozené `mindmap_mermaid` (text pro mermaid `mindmap`, skládá `to_mermaid` při odpovědi). Generuje ji AI na vyžádání lektora, viz [`agents`](../agents/README.md). Přes API ji nejde upravit, jen přegenerovat. `null` = modul ji nemá. |
 | `is_active` | Soft delete. |
+
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/modules` | `list_modules` | přihlášený | Seznam modulů, filtry `course_id`, `text_search`, `include_inactive`. |
+| POST | `/modules` | `create_module` | `lector` | Vytvoří modul s vazbami na číselníky. |
+| GET | `/modules/{module_id}` | `get_module` | přihlášený | Detail modulu včetně learn bloku. |
+| PUT | `/modules/{module_id}` | `update_module` | `lector` | Přepíše `title`, `perex` a vazby. |
+| DELETE | `/modules/{module_id}` | `delete_module` | `lector` | Soft delete s kaskádou, vrací 204. |
+| GET | `/modules/{module_id}/podcast` | `get_module_podcast` | přihlášený | Podcast jako WAV příloha. |
+| GET | `/modules/{module_id}/image` | `get_module_image` | přihlášený | Obrázek modulu inline. |
 
 ## Oprávnění
 
@@ -41,7 +57,8 @@ Všechny endpointy vyžadují přihlášení. Zápisy vyžadují roli aspoň `le
 
 - Vytvořit, upravit a smazat modul jde jen v editovatelném stavu kurzu (`assert_course_editable`). Jinak 400.
 - Název musí být unikátní mezi aktivními moduly kurzu. Kontroluje to create i update (400), souběh chytí DB index a vrátí taky 400.
-- Kurz musí být aktivní, jinak 404.
+- Vytvoření vyžaduje aktivní kurz, jinak 404. Úprava a smazání neaktivního modulu vrací 404.
+- Cizí kurz (ne vlastník, ne superadmin) vrací 403 (`validate_owner_or_superadmin`).
 - ID principů, kompetencí a úrovní se validují proti číselníkům (400 s výpisem chybějících ID).
 - Vazby se synchronizují: chybějící se deaktivují (`is_active = False`), znovu vybrané se reaktivují, nové se přidají.
 - Úprava přepíše `title`, `perex` a všechny tři vazby. `course_id` změnit nejde.
