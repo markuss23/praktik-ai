@@ -18,8 +18,10 @@ _FOOTER_MANDATORY = "\n\nTento e-mail vyžaduje vaši akci, proto ho nelze vypno
 TEMPLATES: dict[tuple[NotificationEvent, Audience], tuple[str, str]] = {
     (NotificationEvent.course_generated, "owner"): (
         "Kurz „{title}“ je vygenerován",
-        "Dobrý den,\n\ngenerování kurzu „{title}“ bylo úspěšně dokončeno. "
-        "Nyní si ho můžete prohlédnout a upravit.",
+        (
+            "Dobrý den,\n\ngenerování kurzu „{title}“ bylo úspěšně dokončeno. "
+            "Nyní si ho můžete prohlédnout a upravit."
+        ),
     ),
     (NotificationEvent.course_generation_failed, "owner"): (
         "Generování kurzu „{title}“ selhalo",
@@ -27,8 +29,10 @@ TEMPLATES: dict[tuple[NotificationEvent, Audience], tuple[str, str]] = {
     ),
     (NotificationEvent.course_generation_failed, "superadmin"): (
         "[Diagnostika] Generování kurzu „{title}“ selhalo",
-        "Dobrý den,\n\ngenerování kurzu „{title}“ (ID {course_id}, vlastník {owner}) se nezdařilo. "
-        "Podrobnosti najdete v logu API.",
+        (
+            "Dobrý den,\n\ngenerování kurzu „{title}“ (ID {course_id}, vlastník {owner}) se nezdařilo. "
+            "Podrobnosti najdete v logu API."
+        ),
     ),
     (NotificationEvent.course_submitted, "reviewer"): (
         "Kurz „{title}“ čeká na schválení",
@@ -36,23 +40,31 @@ TEMPLATES: dict[tuple[NotificationEvent, Audience], tuple[str, str]] = {
     ),
     (NotificationEvent.course_approved, "owner"): (
         "Kurz „{title}“ byl schválen",
-        "Dobrý den,\n\nváš kurz „{title}“ byl schválen uživatelem {actor}. "
-        "Nyní ho můžete publikovat.",
+        (
+            "Dobrý den,\n\nváš kurz „{title}“ byl schválen uživatelem {actor}. "
+            "Nyní ho můžete publikovat."
+        ),
     ),
     (NotificationEvent.course_rejected, "owner"): (
         "Kurz „{title}“ byl zamítnut",
-        "Dobrý den,\n\nváš kurz „{title}“ byl uživatelem {actor} vrácen k přepracování.\n\n"
-        "Připomínky garanta najdete v kurzu.",
+        (
+            "Dobrý den,\n\nváš kurz „{title}“ byl uživatelem {actor} vrácen k přepracování.\n\n"
+            "Připomínky garanta najdete v kurzu."
+        ),
     ),
     (NotificationEvent.course_approval_revoked, "owner"): (
         "Schválení kurzu „{title}“ bylo zrušeno",
-        "Dobrý den,\n\nschválení vašeho kurzu „{title}“ zrušil uživatel {actor} "
-        "a kurz byl stažen z publikace.",
+        (
+            "Dobrý den,\n\nschválení vašeho kurzu „{title}“ zrušil uživatel {actor} "
+            "a kurz byl stažen z publikace."
+        ),
     ),
     (NotificationEvent.course_approval_revoked, "approver"): (
         "Schválení kurzu „{title}“ bylo zrušeno",
-        "Dobrý den,\n\nschválení kurzu „{title}“, který jste dříve schválil(a), "
-        "zrušil uživatel {actor}.",
+        (
+            "Dobrý den,\n\nschválení kurzu „{title}“, který jste dříve schválil(a), "
+            "zrušil uživatel {actor}."
+        ),
     ),
     (NotificationEvent.course_archived, "student"): (
         "Kurz „{title}“ byl archivován",

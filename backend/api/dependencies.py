@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 from datetime import datetime, timedelta, UTC
 from typing import Annotated
@@ -322,14 +324,88 @@ async def optional_ai_budget(
     """Varianta ai_budget pro veřejné endpointy (wiki chat).
 
     Přihlášenému připíše tokeny a hlídá denní limit stejně jako ai_budget.
-    Anonymní volání se zapíše s user_id = NULL, ale s vyplněným endpointem;
-    limit pro něj neplatí (není komu ho počítat).
+    Anonymní volání se zapíše s user_id = NULL a s HMAC IP adresy, podle něj
+    se hlídá limit počtu dotazů bez přihlášení (settings.wiki.anon_question_limit).
     """
-    usage_context.set(
-        UsageContext(user_id=user.user_id if user else None, endpoint=request.url.path)
-    )
+
+    # příhlašený uživatel
     if user is not None:
+        usage_context.set(UsageContext(user_id=user.user_id, endpoint=request.url.path))
         _check_daily_ai_limit(request, user, db)
+        return
+
+    # nepřihlášený uživatel
+    ip_hash = _hash_ip(_client_ip(request))
+    usage_context.set(
+        UsageContext(user_id=None, endpoint=request.url.path, ip_hash=ip_hash)
+    )
+    _check_anon_question_limit(request, ip_hash, db)
+
+
+def _client_ip(request: Request) -> str:
+    """Vrátí IP adresu klienta s ohledem na důvěryhodné proxy.
+
+    Args:
+        request: Aktuální request.
+
+    Identifikuje IP podle proxy (Next), a ignoruje položky které by si mohl klient připast sám
+    """
+    # kolik proxin stojí před API
+    hops = settings.trusted_proxy_hops
+    forwarded = request.headers.get("x-forwarded-for")
+    if hops > 0 and forwarded:
+        parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+        if parts:
+            # vybrání první důvěryhodné IP
+            return parts[-hops] if len(parts) >= hops else parts[0]
+    return request.client.host if request.client else "unknown"
+
+
+def _hash_ip(ip: str) -> str:
+    """Vrátí HMAC-SHA256 (hex) IP adresy, aby se do DB neukládala čitelná IP.
+
+    Args:
+        ip: IP adresa klienta.
+
+    Klíč je settings.wiki.anon_ip_salt, prázdný = KEYCLOAK__CLIENT_SECRET.
+    """
+    key = settings.wiki.anon_ip_salt or settings.keycloak.client_secret
+    return hmac.new(key.encode(), ip.encode(), hashlib.sha256).hexdigest()
+
+
+def _check_anon_question_limit(request: Request, ip_hash: str, db: Session) -> None:
+    """Vyhodí 429, pokud nepřihlášený návštěvník vyčerpal limit dotazů.
+
+    Args:
+        request: Aktuální request — počítají se záznamy ai_usage se stejným endpointem.
+        ip_hash: HMAC IP adresy návštěvníka (viz _hash_ip).
+        db: DB session.
+
+    Jeden dotaz wiki chatu = jedno LLM volání = jeden řádek ai_usage, takže
+    stačí počet řádků za posledních settings.wiki.anon_window_hours.
+    Limit settings.wiki.anon_question_limit, 0 = vypnuto.
+    """
+    limit = settings.wiki.anon_question_limit
+    if not limit:
+        return
+
+    since = datetime.now(UTC) - timedelta(hours=settings.wiki.anon_window_hours)
+    used = db.scalar(
+        select(func.count()).where(
+            AiUsage.ip_hash == ip_hash,
+            AiUsage.user_id.is_(None),
+            AiUsage.endpoint == request.url.path,
+            AiUsage.created_at >= since,
+        )
+    )
+    if used >= limit:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"Bez přihlášení můžete položit nejvýše {limit} dotazy. "
+                "Pro další dotazy se prosím přihlaste."
+            ),
+        )
 
 
 def _check_daily_ai_limit(request: Request, user: User, db: Session) -> None:

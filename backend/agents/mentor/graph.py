@@ -33,9 +33,11 @@ def create_graph():
     # Když stačí historie (např. „na co jsem se ptal?“), hledání se přeskočí
     workflow.add_conditional_edges(
         "route_query",
-        lambda state: "query_vector_store"
-        if state.get("needs_retrieval", True)
-        else "generate_answer",
+        lambda state: (
+            "query_vector_store"
+            if state.get("needs_retrieval", True)
+            else "generate_answer"
+        ),
     )
     workflow.add_edge("query_vector_store", "rerank_documents")
     workflow.add_edge("rerank_documents", "generate_answer")

@@ -29,6 +29,11 @@ class WikiSettings(BaseModel):
     sync_interval_hours: float = 12
     repo_url: str = "https://github.com/markuss23/praktik-ai.wiki.git"
     local_path: str = "../wiki_data"
+    # Kolik dotazů smí nepřihlášený návštěvník položit
+    anon_question_limit: int = 3
+    anon_window_hours: float = 24
+    # Klíč pro HMAC IP adres; prázdný = použije se KEYCLOAK__CLIENT_SECRET
+    anon_ip_salt: str = ""
 
 
 class SMTPSettings(BaseModel):
@@ -52,6 +57,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Denní limit AI tokenů (input + output) pro roli user; 0 = vypnuto (jen se sbírá)
     ai_daily_token_limit: int = 0
+    # Počet proxy před API, které přidávají položku do X-Forwarded-For
+    trusted_proxy_hops: int = 1
     smtp: SMTPSettings = SMTPSettings()
 
     model_config = SettingsConfigDict(

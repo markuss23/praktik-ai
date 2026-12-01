@@ -14,7 +14,7 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
     """Rozseká stránky na chunky a znovu jimi naplní wiki kolekci.
 
     Kolekce se před indexací celá vymaže, aby v ní nezůstaly chunky ze
-    smazaných nebo zkrácených stránek. Během reindexace 
+    smazaných nebo zkrácených stránek. Během reindexace
     proto wiki chat může krátce odpovídat z neúplného indexu.
     ID chunku = zdroj + title + index, takže se stránky ze dvou zdrojů
     ani různá README.md navzájem nepřepisují.

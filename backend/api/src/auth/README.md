@@ -17,7 +17,7 @@ Logika ověření tokenu a role je v `api/dependencies.py`. Router tady je tenk�
 | `OptionalUser` | Jako `CurrentUser`, ale bez tokenu nebo s neplatným tokenem vrátí `None`. Pro veřejné endpointy. |
 | `require_role(min)` | Pustí roli `min` a vyšší. Pořadí `user` < `lector` < `guarantor` < `superadmin`. |
 | `ai_budget` | Dependency na routerech `agents` a `assessments`. Počítá AI tokeny a hlídá denní limit. |
-| `optional_ai_budget` | Totéž pro veřejný wiki chat. Přihlášenému počítá tokeny i limit, anonymní volání zapíše s `user_id = NULL` bez limitu. |
+| `optional_ai_budget` | Totéž pro veřejný wiki chat. Přihlášenému počítá tokeny i limit, anonymní volání zapíše s `user_id = NULL` a HMAC IP (`ip_hash`) a pustí nejvýš `WIKI__ANON_QUESTION_LIMIT` dotazů za `WIKI__ANON_WINDOW_HOURS` z jedné IP (jinak 429). |
 
 ## Tok
 

@@ -1344,13 +1344,23 @@ class AiUsage(Base):
     """
 
     __tablename__ = "ai_usage"
-    __table_args__ = (Index("ix_ai_usage_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_usage_user_created", "user_id", "created_at"),
+        Index(
+            "ix_ai_usage_ip_hash_created",
+            "ip_hash",
+            "created_at",
+            postgresql_where=text("ip_hash IS NOT NULL"),
+        ),
+    )
 
     usage_id: Mapped[int] = mapped_column(
         BigInteger, Identity(start=1), primary_key=True
     )
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.user_id"))
     endpoint: Mapped[str | None] = mapped_column(String(255))
+    # HMAC-SHA256 IP adresy (hex) u anonymních volání; slouží k limitu dotazů bez přihlášení
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
     # Klíč system_setting, se kterým se LLM vytvořilo (např. course_module_enricher)
     agent: Mapped[str | None] = mapped_column(String(100))
     model: Mapped[str] = mapped_column(String(100), nullable=False)

@@ -286,7 +286,7 @@ def my_enrollments(db: Session, user: models.User) -> list[MyEnrollment]:
     # Seřaď podle reálné aktivity — frontend tak může vybrat resume kurz
     # bez vlastní heuristiky.
     result.sort(
-        key=lambda e: (e.last_activity_at or e.enrolled_at),
+        key=lambda e: e.last_activity_at or e.enrolled_at,
         reverse=True,
     )
     return result
