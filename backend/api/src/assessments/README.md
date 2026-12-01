@@ -1,6 +1,8 @@
-# Assessments
+# Testy a procvičování (`assessments`)
 
-Modul pro testy a procvičování v kurzu. Lektor připojí ke kurzu interakční formát, student ho projde v session a výsledek odemyká další části kurzu.
+Modul pro testy a procvičování v kurzu. Lektor připojí ke kurzu interakční formát, student ho projde v session a výsledek odemyká další části kurzu. Studijní text modulu sem nepatří.
+
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 
 ## Pojmy
 
@@ -14,6 +16,26 @@ Modul pro testy a procvičování v kurzu. Lektor připojí ke kurzu interakčn�
 | `state` | `assessment_session.state` (JSONB) | Pozice studenta v běhu. Schéma je `State` formátu. |
 | Gate | `PREREQUISITES` (`controllers.py`) | Pravidlo, které kontext musí být splněný, než jde spustit další. |
 | Outcome | `AnswerOutcome` (`outcome.py`) | Co vrátí formát po vyhodnocení odpovědi. |
+
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění). Router je zapojený s `get_current_user` a `ai_budget` (`api/src/routers.py`).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/assessment-types` | `list_assessment_types` | `lector` | Katalog aktivních formátů s `allowed_contexts` a `default_settings`. |
+| GET | `/courses/{course_id}/assessments` | `list_course_assessments` | `lector` | Připojené konfigurace kurzu včetně vypnutých a `settings` se správnými odpověďmi. |
+| POST | `/courses/{course_id}/assessments` | `attach_course_assessment` | `lector` | Připojí formát ke kurzu nebo modulu s `default_settings`, vrací 201. |
+| PUT | `/assessments/{course_assessment_id}` | `update_course_assessment` | `lector` | Přepíše `settings`, `is_enabled` a `is_required` konfigurace. |
+| DELETE | `/assessments/{course_assessment_id}` | `detach_course_assessment` | `lector` | Odpojí konfiguraci (soft delete), vrací 204. |
+| GET | `/assessments/{course_assessment_id}/pretest` | `get_pretest_content` | `lector` | Otázky pretestu (`PretestSettings`). |
+| PUT | `/assessments/{course_assessment_id}/pretest` | `update_pretest_content` | `lector` | Přepíše otázky pretestu. |
+| POST | `/courses/{course_id}/assessments/sessions` | `start_assessment_session` | přihlášený | Spustí session, nebo vrátí rozjetou. Vrací 201 a první otázku. |
+| GET | `/courses/{course_id}/assessments/sessions` | `get_current_assessment_session` | přihlášený | Aktuální otázka rozjeté session. Žádná = 404. |
+| POST | `/assessments/sessions/{session_id}/answer` | `submit_assessment_answer` | přihlášený | Vyhodnotí odpověď a vrátí další otázku nebo výsledek. |
+| POST | `/assessments/sessions/{session_id}/abandon` | `abandon_assessment_session` | přihlášený | Vzdá rozjetou session, vrací 204. |
+| GET | `/courses/{course_id}/assessments/history` | `get_assessment_session_history` | přihlášený | Všechny moje sessions v kurzu, nejnovější první. |
+| GET | `/courses/{course_id}/assessments/progress` | `get_assessment_course_progress` | přihlášený | Hotové testy, moduly a kurz (`course_completion`). |
 
 ## Tok
 
@@ -43,17 +65,29 @@ stateDiagram-v2
 
 `start_session` (`controllers.py`) kontroluje v tomto pořadí:
 
-1. Konfigurace podle `course_id` / `context` / `module_id` / `assessment_type_code`. Žádná = 404, víc než jedna = 400.
+1. Konfigurace podle `course_id` / `context` / `module_id` / `assessment_type_code` (`find_course_assessment`). Žádná = 404, víc než jedna = 400.
 2. Zápis v kurzu (`check_enrollment`), jinak 403.
 3. Rozjetá session existuje → vrátí ji. Nic dalšího se nekontroluje.
 4. Kurz je aktivní, publikovaný a schválený (`assert_course_open_for_students`), jinak 400.
 5. `is_enabled`, jinak 403.
 6. Gate (`assert_prerequisites_passed`), jinak 403.
-7. `fmt.initial_state` a uložení nové session. S `use_profile_style=true` se do `state.ai_style` doplní AI styl z profilu (jen formáty s tímto polem, jen `practice`).
+7. `parse_settings` (neplatné `settings` = 422), `fmt.initial_state` a uložení nové session. S `use_profile_style=true` se do `state.ai_style` doplní AI styl z profilu (jen formáty s tímto polem, jen `practice`).
 
 Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a vrátí session, která vyhrála.
 
-`submit_answer` zavolá `fmt.evaluate_answer` a uloží nový `state`. Při `finished` zapíše `score`, `is_passed`, `status` a `finished_at`. Při `is_passed` zkusí dokončit kurz (`mark_course_completed`).
+`submit_answer` nejdřív načte session (`_get_own_session`): cizí nebo neexistující = 404, bez zápisu = 403, jiný stav než `in_progress` = 409. Pak zavolá `fmt.evaluate_answer` a uloží nový `state`. Při `finished` zapíše `score`, `is_passed`, `status` a `finished_at`. Při `is_passed` zkusí dokončit kurz (`mark_course_completed`).
+
+## Oprávnění
+
+| Akce | user | lector | guarantor | superadmin |
+| --- | --- | --- | --- | --- |
+| Katalog formátů | ne | ano | ano | ano |
+| Seznam konfigurací kurzu, čtení otázek pretestu (`validate_ownership`) | ne | jen vlastní kurz | ano | ano |
+| Připojit, upravit, odpojit konfiguraci, upravit pretest (`validate_owner_or_superadmin`) | ne | jen vlastní kurz | jen vlastní kurz | ano |
+| Spustit session, odpovídat, vzdát, historie, progress | se zápisem v kurzu | se zápisem v kurzu | se zápisem v kurzu | se zápisem v kurzu |
+
+- Cizí vlastnictví = 403. Role pod `lector` na lektorském endpointu = 403 (`require_role`).
+- Session vidí a mění jen její student. Superadmin zápis v kurzu potřebuje taky (`check_enrollment` bez `bypass_for_owner`).
 
 ## Pravidla
 
@@ -67,14 +101,17 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 - Modul je hotový, když má `passed` všechny povinné zapnuté konfigurace. Kurz je hotový, když jsou hotové všechny aktivní moduly a povinný `course_final` (`course_completion` v `utils.py`).
 - `enrollment.completed_at` se nastaví jen jednou. Další průchody ho nemění.
 - `course_final` má vždy `module_id = NULL`, ostatní kontexty vždy modul. Hlídá to `attach_course_assessment` i check `ck_course_assessment_context_module`.
-- Kontext musí být v `assessment_type.allowed_contexts`, jinak 400.
-- Konfigurace jde měnit jen u kurzu ve stavu draft / generated / edited (`assert_course_editable`).
+- Kontext musí být v `assessment_type.allowed_contexts`, jinak 400. Neznámý formát = 404, modul mimo kurz = 400, neexistující modul = 404 (`attach_course_assessment`).
+- Na jednom modulu a kontextu je každý formát nejvýš jednou mezi aktivními konfiguracemi. Hlídají to jen indexy `uq_course_assessment_module_active` a `uq_course_assessment_final_active`, viz [Pozor na](#pozor-na).
+- Konfigurace jde měnit jen u kurzu ve stavu draft / generated / edited (`assert_course_editable`), jinak 400.
 - Odpojení je soft delete. Sessions studentů zůstávají a historie je ukazuje dál.
-- Pretest nejde přes obecné PUT ani DELETE (`assert_not_pretest`, 400). Jeho otázky se mění vlastním endpointem.
+- Pretest nejde přes obecné PUT ani DELETE (`assert_not_pretest`, 400). Jeho otázky se mění vlastním endpointem. Ten u jiné konfigurace než pretest vrací 400 (`_get_pretest`).
 - `settings` se čte živě z konfigurace. Session nemá snapshot, kopíruje si jen to, co formát dá do `state`. Proto změna `settings` (PUT konfigurace nebo pretestu) i odpojení přepne rozjeté sessions na `abandoned` (`abandon_active_sessions`). Změna jen `is_enabled`/`is_required` je nechá běžet.
-- Student může rozjetou session vzdát (`POST /assessments/sessions/{id}/abandon`, 204). Pak může spustit novou. Jiný než `in_progress` stav = 409.
+- Student může rozjetou session vzdát (`abandon_assessment_session`, 204). Pak může spustit novou. Jiný než `in_progress` stav = 409.
 - `ValueError` z formátu (AI vrátila nepoužitelný výstup) v `initial_state` nebo `evaluate_answer` = 502. Session se nezaloží, pokus se nezapočítá.
-- Typing guard (`typed_too_fast`) měří čas od `session.updated_at`, tedy od startu nebo od posledního pokusu.
+- Typing guard (`typed_too_fast`) běží jen u formátů s `TYPED_ANSWER`. Měří čas od `session.updated_at`, tedy od startu nebo od posledního pokusu. Moc rychlá odpověď = 400, pokus se nezapočítá.
+- Formát bez implementace ve `FORMATS` = 400 (`get_format`).
+- `ai_budget` na routeru: roli `user` s vyčerpaným denním AI limitem vrací každý ne-GET request 429 (`_check_daily_ai_limit`).
 - `seed.py` vkládá jen chybějící kódy formátů. Změna defaultů v `Settings` se do existující DB nepropíše, je potřeba migrace.
 - U `socratic_dialog_ai` je `is_correct` v průběhu vždy `True`. Hodnotí se až na konci.
 - `awaiting_review` a `completed` zatím nic nenastavuje. Je to rezervované pro formáty s hodnocením člověkem.
@@ -91,7 +128,7 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 | `open_question_ai` | [open_question_ai](open_question_ai/README.md) | `practice`, `assessment`, `course_final` | generování i hodnocení |
 | `socratic_dialog_ai` | [socratic_dialog_ai](socratic_dialog_ai/README.md) | `practice`, `assessment`, `course_final` | celý rozhovor |
 
-Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`agents/course_generator/nodes/save_to_db.py`).
+Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`agents/course_generator/nodes/save_to_db.py`). Ručně založený modul pretest automaticky nedostane (`modules` ani `courses` ho nezakládají). Starším modulům ho doplnila migrace `0025_backfill_dummy_pretests.sql`.
 
 ## Jak přidat nový formát
 
@@ -107,13 +144,14 @@ Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`ag
 7. Přidej `Settings` do `_SettingsDoc` v `schemas.py` (jen kvůli OpenAPI, pořadí je jedno).
 8. Přidej formát do `ASSESSMENT_TYPES` v `seed.py` a SQL migraci do `migrations/` (vzor `0022_assessment_type_socratic_dialog_ai.sql`).
 9. Používá-li formát LLM, přidej klíč do `SYSTEM_SETTINGS` v `seed.py` a do stejné migrace. Prompt patří do `.md` ve složce formátu.
-10. Napiš `README.md` formátu podle `closed_questions/README.md` a doplň řádek do tabulky výše.
+10. Napiš `README.md` a `wiki.md` formátu skillem `module-docs` (vzor `closed_questions/`) a doplň řádek do tabulky výše.
 
 ## Soubory
 
 | Soubor | Co dělá |
 | --- | --- |
 | `routers.py` | HTTP vrstva. Lektorské endpointy mají `require_role("lector")`. |
+| `wiki.md` | Netechnický popis pro wiki chat. |
 | `controllers.py` | Připojení a úprava konfigurací, start session, odevzdání odpovědi, vzdání session, historie, progress. `PREREQUISITES`. |
 | `utils.py` | `FORMATS`, `get_format`, `parse_settings`, hledání konfigurace a session, `abandon_active_sessions`, gate, `course_completion`. |
 | `schemas.py` | Request/response modely. `AssessmentSettings` je za běhu `dict`, v OpenAPI union všech `Settings`. |
@@ -125,4 +163,7 @@ Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`ag
 
 ## Pozor na
 
-- `attempts_used` v historii se čte ze `state`. U `closed_questions` se po každé otázce nuluje, `socratic_dialog_ai` ho nemá, takže tam je 0.
+- `attempts_used` v historii se čte ze `state`. U `closed_questions` a `pretest` se po každé otázce nuluje, `socratic_dialog_ai` ho nemá, takže tam je 0.
+- `attempts_used` v `assessment_turn.payload` se čte z nového `state`. Po přechodu na další otázku je tam 0, ne počet pokusů na zodpovězenou otázku.
+- `attach_course_assessment` nechytá `IntegrityError`. Druhé připojení stejného formátu na stejný modul a kontext vrátí 500 místo 409.
+- `attach_course_assessment` pustí i kontext `pretest`. Vznikne pretest s `settings = {}`, který nejde spustit (422) ani odpojit (400). Otázky mu jde doplnit přes `update_pretest_content`.

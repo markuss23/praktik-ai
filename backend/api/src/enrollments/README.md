@@ -2,6 +2,8 @@
 
 Zápis uživatele do kurzu a jeho průběh. Postup v kurzu se neukládá. Počítá se živě z assessment sessions přes `course_completion`.
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Pojmy
 
 | Pojem | Význam |
@@ -16,6 +18,21 @@ Zápis uživatele do kurzu a jeho průběh. Postup v kurzu se neukládá. Počí
 | hotový kurz | Všechny aktivní moduly hotové + hotový povinný `course_final`, pokud existuje. |
 | `last_visited_module_id` / `last_activity_at` | Kde student naposledy byl. Pro „Pokračuj, kde jsi skončil“. |
 | `next_module` | První nehotový modul (řazeno podle `module_id`). `None` = vše hotovo. |
+
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/enrollments/my` | `my_enrollments` | `user` | Moje aktivní zápisy s postupem, `next_module` a poslední aktivitou. |
+| POST | `/enrollments/my/visit/{module_id}` | `mark_module_visited` | `user` | Zapíše naposledy otevřený modul, vrací 204. |
+| GET | `/enrollments/my/activity` | `my_activity` | `user` | Denní aktivita pro heat mapu (`days`, `from_date`, `to_date`). |
+| GET | `/enrollments` | `list_enrollments` | `lector` | Seznam zápisů, filtry `course_id`, `user_id`, `include_inactive`. |
+| POST | `/enrollments` | `create_enrollment` | `user` | Zapíše do kurzu, nebo obnoví odepsaný zápis. |
+| DELETE | `/enrollments/{enrollment_id}/leave` | `leave_enrollment` | `user` | Student se sám odepíše, vrací 204. |
+| DELETE | `/enrollments/{enrollment_id}` | `remove_from_course` | `lector` | Vlastník kurzu studenta vyřadí, vrací 204. |
+| DELETE | `/enrollments/{enrollment_id}/delete` | `delete_enrollment` | `superadmin` | Soft delete zápisu, vrací 204. |
 
 ## Tok
 
@@ -70,6 +87,7 @@ Vazba na assessments:
 - `my_enrollments` vrací jen aktivní zápisy v aktivních kurzech. Řadí podle `last_activity_at`, fallback `created_at` zápisu.
 - `last_activity_at` bez visitu spadne na poslední `updated_at` assessment session v kurzu.
 - Aktivita (heat mapa) sčítá za den: `passed` sessions, zápisy a dokončené kurzy. Soft-smazané zápisy se nepočítají, odepsané ano. Max 400 dní, default 180. U každého dne max 3 popisky.
+- Aktivita: `days` mimo 1–400 = 422 (validace v routeru).
 - Aktivita: `from_date` a `to_date` se zadávají spolu, jen jeden = 422. Prohozený rozsah se otočí, delší než 400 dní se ořízne od `to_date`.
 - `my_enrollments` volá `course_completion` pro každý kurz (N+1, označeno `ponytail:`).
 

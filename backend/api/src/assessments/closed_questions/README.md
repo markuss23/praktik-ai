@@ -2,11 +2,13 @@
 
 Interakční formát s pevnou sadou uzavřených otázek. Otázky napíše lektor do `settings`. Vyhodnocení je bez AI.
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 Formát slouží i jako základ pro [`closed_questions_ai`](../closed_questions_ai/README.md), který mu předává vlastní otázky.
 
 ## Metodika
 
-1. Lektor napíše otázky. Každá má 2–6 možností a jednu správnou.
+1. Lektor napíše otázky a nastaví `max_attempts` a `pass_threshold` (`update_course_assessment`). Každá otázka má 2–6 možností a jednu správnou.
 2. Student dostává otázky jednu po druhé, bez správné odpovědi.
 3. Na každou otázku má `max_attempts` pokusů. Při špatné odpovědi a zbývajících pokusech dostane stejnou otázku znovu.
 4. Otázka je zvládnutá, když ji student trefí v rámci pokusů. Po vyčerpání pokusů se jde dál a otázka se nepočítá.
@@ -26,7 +28,10 @@ Jedna otázka (`ClosedQuestionItem`):
 {"question": "Kolik je 2 + 2?", "options": ["3", "4", "5"], "correct_index": 1}
 ```
 
-`correct_index` musí ukazovat do `options`, jinak validace selže.
+- `question` nesmí být prázdný. `options` má 2–6 položek.
+- `correct_index` musí ukazovat do `options`, jinak validace selže (422).
+- `extra="forbid"`. Neznámé pole = 422.
+- Celá ukázka je v `example.json`.
 
 ## State (`session.state`)
 
@@ -35,7 +40,7 @@ Jedna otázka (`ClosedQuestionItem`):
 ```
 
 - `current` je index aktuální otázky v `settings.questions`.
-- `attempts_used` jsou pokusy spotřebované na aktuální otázku.
+- `attempts_used` jsou pokusy spotřebované na aktuální otázku. Při přechodu na další otázku se nuluje.
 - `correct_count` je počet zvládnutých otázek.
 
 Otázky se do state nekopírují. Čtou se ze `settings`.
@@ -57,10 +62,17 @@ Otázky se do state nekopírují. Čtou se ze `settings`.
 
 `feedback` je vždy `None`.
 
+`TYPED_ANSWER` formát nemá (= `False`). Odpověď je výběr možnosti, typing guard se nekontroluje.
+
 ## Kontexty
 
 `practice`, `assessment`, `course_final`.
 
 ## Testy
 
-Vlastní test zatím nemá.
+Backend testy nemá. E2E pokrytí: `qa/e2e/lector/TS-LEC-024_Pretest_procvicovani_a_testy.spec.ts` (lektor zadá otázky), `qa/e2e/user/TS-USR-019_Procvicovani_v_modulu.spec.ts` a `qa/e2e/user/TS-USR-020_Test_modulu.spec.ts` (student).
+
+## Pozor na
+
+- Ořezává se jen odpověď, ne text možnosti. Možnost s mezerou na začátku nebo konci nejde trefit.
+- Opakující se texty možností schéma nezakazuje (na rozdíl od `pretest`). Porovnání podle textu je pak nejednoznačné.

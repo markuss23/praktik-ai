@@ -4,6 +4,8 @@ Garant při schvalování píše ke kurzu připomínky. Autor kurzu na každou j
 
 Feedback visí na modulu, kurz se dohledá přes `module.course_id`. Stavy kurzu viz [`courses`](../courses/README.md).
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Pojmy
 
 | Pojem | Význam |
@@ -18,6 +20,20 @@ Feedback visí na modulu, kurz se dohledá přes `module.course_id`. Stavy kurzu
 | `is_resolved` | Autor označil za vyřešené. Default `False`. |
 | Feedback sekce | Odpověď `GET /feedbacks`: základní údaje kurzu + seznam připomínek. |
 
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/feedbacks` | `get_feedback_section` | `lector` | Feedback sekce kurzu (`course_id`), filtr `reply_filter`. |
+| POST | `/feedbacks` | `create_feedback` | `guarantor` | Přidá připomínku k modulu, vrací 201. |
+| PATCH | `/feedbacks/{feedback_id}/reply` | `reply_to_feedback` | `lector` | Vlastník kurzu jednou odpoví. |
+| PATCH | `/feedbacks/{feedback_id}/resolve` | `resolve_feedback` | `lector` | Vlastník kurzu nastaví `is_resolved`. |
+| DELETE | `/feedbacks/{feedback_id}` | `delete_feedback` | `guarantor` | Soft delete připomínky, vrací 204. |
+
+Router je zapojený s `get_current_user`. Bez přihlášení 401, nižší role než „Kdo“ 403.
+
 ## Tok
 
 ```mermaid
@@ -28,6 +44,7 @@ stateDiagram-v2
     zodpovezeny --> vyreseny: autor označí
     otevreny --> smazany: garant smaže
     zodpovezeny --> smazany: superadmin smaže
+    vyreseny --> smazany: garant (bez odpovědi) / superadmin smaže
 ```
 
 - Stavy v diagramu nejsou enum. Odvozují se z `reply` a `is_resolved`.
@@ -45,12 +62,16 @@ stateDiagram-v2
 
 ## Pravidla
 
-- Vytvořit jde jen ke kurzu ve stavu `in_review` nebo `edited`, jinak 422.
-- Modul i kurz musí být aktivní, jinak 404.
+- Vytvořit jde jen ke kurzu ve stavu `in_review` nebo `edited`, jinak 422 (`create_feedback`).
+- Při vytvoření musí být modul i kurz aktivní, jinak 404 (`get_or_404`).
+- Čtení sekce vrátí 404, když kurz neexistuje nebo není aktivní.
+- Odpověď, označení a smazání vrátí 404 pro neexistující nebo smazaný feedback. Aktivitu modulu a kurzu nekontrolují.
 - Prázdný (jen mezery) text připomínky nebo odpovědi vrátí 422.
-- Odpověď jde přidat jen jednou (409). Upravit ji nejde.
+- Odpověď a označení smí jen vlastník kurzu (`course.owner_id`), jinak 403.
+- Odpověď jde přidat jen jednou (409). Upravit ji nejde. 409 má přednost před 422 za prázdný text.
 - Odpověď a označení se nevážou na stav kurzu.
-- Smazání je soft delete.
+- Garant smí smazat jen vlastní feedback (403) a jen bez odpovědi (403).
+- Smazání je soft delete (`is_active = False`).
 - Seznam je řazený podle `created_at` vzestupně. `reply_filter`: `all`, `with_reply`, `without_reply`.
 
 ## Soubory

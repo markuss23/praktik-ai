@@ -19,7 +19,7 @@ from api.notifications.preferences import list_preferences, update_preferences
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/token")
+@router.post("/token", operation_id="auth_token")
 def endp_token(
     user_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: SessionSqlSessionDependency,
@@ -29,7 +29,7 @@ def endp_token(
     return token
 
 
-@router.post("/sync")
+@router.post("/sync", operation_id="sync_user")
 def endp_sync(
     token: Annotated[str, Depends(oauth2_bearer)],
     db: SessionSqlSessionDependency,
@@ -81,7 +81,7 @@ def endp_update_profile_name(
     return UserResponse.model_validate(current_user)
 
 
-@router.get("/profile/notifications")
+@router.get("/profile/notifications", operation_id="get_notification_preferences")
 def endp_get_notification_preferences(
     current_user: CurrentUser,
     db: SessionSqlSessionDependency,
@@ -93,7 +93,7 @@ def endp_get_notification_preferences(
     ]
 
 
-@router.put("/profile/notifications")
+@router.put("/profile/notifications", operation_id="update_notification_preferences")
 def endp_update_notification_preferences(
     data: NotificationPreferencesUpdate,
     current_user: CurrentUser,
@@ -112,7 +112,7 @@ def endp_update_notification_preferences(
     ]
 
 
-@router.get("/profile/notifications/history")
+@router.get("/profile/notifications/history", operation_id="get_email_history")
 def endp_get_email_history(
     current_user: CurrentUser,
     db: SessionSqlSessionDependency,

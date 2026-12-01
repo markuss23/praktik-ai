@@ -2,6 +2,8 @@
 
 Interakční formát s jednou otevřenou otázkou. AI ji vygeneruje z učebního textu a pak hodnotí odpověď studenta skórem a slovní zpětnou vazbou.
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Metodika
 
 1. Lektor formát jen připojí ke kurzu a nastaví pokusy a práh.
@@ -14,16 +16,17 @@ Interakční formát s jednou otevřenou otázkou. AI ji vygeneruje z učebního
 
 | Pole | Default | Význam |
 | --- | --- | --- |
-| `max_attempts` | 3 | Počet pokusů. |
+| `max_attempts` | 3 | Počet pokusů. Validace nemá dolní mez. Hodnota ≤ 1 ukončí session po první odpovědi. |
 | `pass_threshold` | 0.75 | Minimální `score / 100` pro úspěch (0–1). |
 
 ## State (`session.state`)
 
 ```json
-{"question": "Vysvětli, proč ...", "attempts_used": 1, "last_answer": "...", "ai_style": ""}
+{"question": "Vysvětlete, proč ...", "attempts_used": 1, "last_answer": "...", "ai_style": ""}
 ```
 
-- `question` je vygenerovaná otázka (max. 255 znaků).
+- `question` je vygenerovaná otázka (1–255 znaků).
+- `attempts_used` je počet odeslaných odpovědí.
 - `last_answer` je předchozí odpověď. Typing guard ji porovnává s novou, viz `TYPED_ANSWER`.
 - `ai_style` je blok stylu z profilu pro prompt evaluátoru. Plní ho `start_session`, když student pošle `use_profile_style=true` a kontext je `practice`. Délku bere z osy `dens` jako mentor. `""` = bez stylu.
 
@@ -31,14 +34,15 @@ Interakční formát s jednou otevřenou otázkou. AI ji vygeneruje z učebního
 
 **`initial_state`**: spustí generátor (`agents/generator/`):
 
-1. `load_context` načte modul podle `module_id` a vezme obsah jeho **prvního** aktivního learn blocku. Relace `Module.learn_blocks` nemá `order_by`, takže „první“ určuje DB.
+1. `load_context` načte aktivní modul podle `module_id` a vezme obsah jeho **prvního** aktivního learn blocku. Relace `Module.learn_blocks` nemá `order_by`, takže „první“ určuje DB.
 2. `generate_question` zavolá LLM. Celá textová odpověď je otázka.
+3. Chybějící modul, žádný aktivní learn block nebo otázka mimo 1–255 znaků = `ValueError` (i `ValidationError` ze `OpenQuestionAIState`). Controller vrátí 502.
 
 **`view`**: vrátí `question`.
 
 **`evaluate_answer`**: spustí evaluátor (`agents/evaluator/`):
 
-1. `load_context` načte stejný učební text.
+1. `load_context` načte učební text stejně jako generátor. Načítá ho znovu, takže při neurčeném pořadí může vzít jiný learn block než generátor.
 2. `evaluate_answer` pošle LLM text, otázku a odpověď. LLM vrátí:
 
    ```text
@@ -46,20 +50,21 @@ Interakční formát s jednou otevřenou otázkou. AI ji vygeneruje z učebního
    FEEDBACK: <text>
    ```
 
-   Když se `SCORE` nedá přečíst, je skóre 0. Když chybí `FEEDBACK`, celá odpověď LLM jde do feedbacku.
-3. `is_correct = score / 100 >= pass_threshold`.
-4. Špatně a zbývají pokusy: `finished = False` a feedback pro studenta.
-5. Jinak `finished = True`, `score` z AI, `is_passed = is_correct` a feedback.
+   - Když se `SCORE` nedá přečíst, je skóre 0. Skóre se neořezává na 0–100.
+   - Z `FEEDBACK` se bere jen zbytek řádku. Další řádky se zahodí.
+   - Když `FEEDBACK` chybí, celá odpověď LLM jde do feedbacku.
+3. `attempts_used + 1`, `last_answer = answer`.
+4. `is_correct = score / 100 >= pass_threshold`.
+5. Špatně a zbývají pokusy: `finished = False` a feedback pro studenta.
+6. Jinak `finished = True`, `score` z AI, `is_passed = is_correct` a feedback.
 
-## Typing guard
-
-`TYPED_ANSWER = True`. Odpověď se píše, takže `submit_answer` odmítne text vložený příliš rychle (`typed_too_fast`). Vychází přitom z `state.last_answer`.
+`TYPED_ANSWER = True`. Odpověď se píše, takže `submit_answer` odmítne text vložený příliš rychle (`typed_too_fast`, 400). Vychází přitom z `state.last_answer`.
 
 ## Kontexty
 
 V `seed.py` povolené `practice`, `assessment`, `course_final`.
 
-Pozor: generátor i evaluátor potřebují `module_id`. U `course_final` je `module_id` prázdné, takže tam formát nenajde text.
+Pozor: generátor i evaluátor potřebují `module_id`. U `course_final` je `module_id` prázdné, modul se nenajde a start session vždy skončí 502.
 
 ## Prompty
 
