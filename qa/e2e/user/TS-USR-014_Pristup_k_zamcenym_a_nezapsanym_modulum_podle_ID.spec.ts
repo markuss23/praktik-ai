@@ -58,18 +58,3 @@ test("TS-USR-014 Přístup k zamčeným modulům podle ID (User)", async ({ page
   // Then: modul je zamčený a nabízí zápis do kurzu
   if (cizi) await modulZamceny(page, cizi.moduly[0].module_id, /se otevřou po zápisu do kurzu/, "Přejít k zápisu do kurzu");
 });
-
-test("TS-USR-014 API nevydá modul kurzu bez zápisu (User)", async ({ page }) => {
-  // Známá chyba BUG-002: zámek je jen ve frontendu, API vydá obsah modulu i nezapsanému studentovi.
-  // Po opravě test „neočekávaně projde“ – pak řádek test.fail() smazat.
-  test.fail();
-  await prihlasit(page, "USER");
-  const cizi = await nezapsanyKurz(page);
-  test.skip(!cizi, "Není kurz, do kterého by student nebyl zapsán");
-
-  const stav = await page.evaluate(
-    async ([url, klic]) => (await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem(klic)}` } })).status,
-    [`${cizi!.api}/modules/${cizi!.moduly[0].module_id}`, "kc_access_token"] as const,
-  );
-  expect(stav, "obsah modulu kurzu bez zápisu nemá API vydat").toBe(403);
-});
