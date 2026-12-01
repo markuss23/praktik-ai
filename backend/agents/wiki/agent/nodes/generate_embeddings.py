@@ -17,7 +17,7 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
     smazaných nebo zkrácených stránek. Během reindexace
     proto wiki chat může krátce odpovídat z neúplného indexu.
     ID chunku = zdroj + title + index, takže se stránky ze dvou zdrojů
-    ani různá README.md navzájem nepřepisují.
+    ani různá wiki.md navzájem nepřepisují.
     """
     pages: list[WikiPageData] = state.get("pages", [])
 

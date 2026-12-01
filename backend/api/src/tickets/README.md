@@ -2,6 +2,8 @@
 
 Obecný systém reklamací a dotazů. Ticket se váže na modul, kurz, veřejný materiál, nebo na nic (`general`), a obsah žije ve vlákně zpráv.
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Pojmy
 
 | Pojem | Význam |
@@ -23,6 +25,22 @@ Kategorie podle `entity_type` (k nim vždy navíc `bug`, `question`, `other`):
 | `course` | `course_feedback` | vlastník kurzu (lektor), garant, superadmin |
 | `pub_resource` | `content_issue` | garant, superadmin |
 | `general` | – | garant, superadmin |
+
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/tickets/categories` | `get_ticket_categories` | kdokoli | Povolené kategorie pro každý `entity_type`. |
+| GET | `/tickets` | `list_tickets` | `user` | Seznam ticketů podle role, volitelně filtr `course_id`. |
+| POST | `/tickets` | `create_ticket` | `user` | Založí ticket a první zprávu. |
+| GET | `/tickets/{ticket_id}` | `get_ticket` | `user` | Detail ticketu. |
+| PUT | `/tickets/{ticket_id}` | `update_ticket_status` | `user` | Nastaví `resolved` nebo `closed`. |
+| DELETE | `/tickets/{ticket_id}` | `delete_ticket` | `user` | Soft delete ticketu a zpráv. |
+| GET | `/tickets/{ticket_id}/messages` | `list_ticket_messages` | `user` | Vlákno zpráv, requester bez interních poznámek. |
+| POST | `/tickets/{ticket_id}/messages` | `add_ticket_message` | `user` | Přidá zprávu nebo interní poznámku. |
+| POST | `/tickets/{ticket_id}/claim` | `claim_ticket` | `user` | Staff si přiřadí ticket, `open` → `in_progress`. |
 
 ## Tok
 
@@ -72,7 +90,8 @@ Všechny endpointy kromě kategorií mají `require_role("user")`. Skutečná pr
 - Pro `general` se duplicita nehlídá (`entity_id` je `null`).
 - Kategorie se validuje v `TicketCreate` proti `get_allowed_categories(entity_type)`. Špatná kombinace = 422.
 - Založení ticketu vytvoří i první zprávu (`message`) od requestera.
-- Claim jde jen ze stavu `open`. Nastaví `assignee_id` a `in_progress`.
+- Claim jde jen ze stavu `open`, jinak 409. Nastaví `assignee_id` a `in_progress`.
+- Kdo není requester ani staff, dostane u detailu, zpráv, claimu a změny stavu 403.
 - Ručně (`PUT`) jdou nastavit jen `resolved` a `closed`. Ostatní stavy = 400.
 - Requester smí zavřít (stáhnout) vlastní ticket v jakémkoli neuzavřeném stavu (`open`, `in_progress`, `pending`, `resolved`). Historie zpráv zůstane.
 - Staff smí zavřít cizí ticket jen z `resolved`, jinak 400.
@@ -82,7 +101,8 @@ Všechny endpointy kromě kategorií mají `require_role("user")`. Skutečná pr
 - Veřejná zpráva requestera na `resolved` ticket ho vrátí do `in_progress`. Předtím se znovu ověří duplicita. Odpověď ani interní poznámka staffu stav nemění.
 - Na `closed` ticket nejde přidat zprávu (409).
 - Requester nevidí interní poznámky. Staff vidí vše.
-- Mazání je soft delete (`is_active = False`). Kaskádově smaže i zprávy.
+- Mazání je soft delete (`is_active = False`). Kaskádově smaže i zprávy (`_soft_delete_cascade`).
+- Requester smí smazat vlastní ticket jen ve stavu `open`, jinak 403.
 
 ## Soubory
 

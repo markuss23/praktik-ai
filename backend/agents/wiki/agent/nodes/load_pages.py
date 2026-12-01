@@ -11,10 +11,10 @@ logger = logging.getLogger(__name__)
 # Kořen backendu (v kontejneru /code) — load_pages.py je v agents/wiki/agent/nodes/
 BACKEND_ROOT = Path(__file__).resolve().parents[4]
 
-# Interní dokumentace modulů backendu. Záměrně jen README.md — prompty agentů
-# (prompt.md) ani jiné soubory se neindexují, protože wiki chat je veřejný.
+# Uživatelská dokumentace modulů backendu. Záměrně jen wiki.md — technická
+# README.md ani prompty agentů (prompt.md) se neindexují, protože wiki chat je veřejný.
 BACKEND_DOCS_DIR = BACKEND_ROOT / "api" / "src"
-BACKEND_DOCS_PATTERN = "README.md"
+BACKEND_DOCS_PATTERN = "wiki.md"
 
 
 def load_wiki_pages(local_path: str, loader: MarkdownLoader) -> list[WikiPageData]:
@@ -39,14 +39,14 @@ def load_backend_docs(
     docs_dir: Path, backend_root: Path, loader: MarkdownLoader
 ) -> list[WikiPageData]:
     """
-    Načte README.md všech modulů backendu jako interní kontext pro mentora.
+    Načte wiki.md všech modulů backendu jako kontext pro mentora.
     """
     if not docs_dir.is_dir():
         logger.warning(f"Adresar s backend dokumentaci {docs_dir} neexistuje")
         return []
 
     md_files = sorted(docs_dir.rglob(BACKEND_DOCS_PATTERN))
-    logger.info(f"Nacitam {len(md_files)} README souboru backendu z {docs_dir}...")
+    logger.info(f"Nacitam {len(md_files)} wiki.md souboru backendu z {docs_dir}...")
 
     return [
         WikiPageData(
@@ -61,7 +61,7 @@ def load_backend_docs(
 
 def load_pages_node(state: WikiAgentState) -> WikiAgentState:
     """
-    Načte wiki stránky a README moduly backendu do state.
+    Načte wiki stránky a wiki.md modulů backendu do state.
     """
     loader = MarkdownLoader()
 

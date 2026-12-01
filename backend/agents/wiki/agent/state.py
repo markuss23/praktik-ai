@@ -4,7 +4,7 @@ from typing import Literal, TypedDict
 
 from pydantic import BaseModel
 
-# wiki = veřejná GitHub wiki, backend_docs = interní README moduly backendu
+# wiki = veřejná GitHub wiki, backend_docs = wiki.md moduly backendu
 PageSource = Literal["wiki", "backend_docs"]
 
 

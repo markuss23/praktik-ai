@@ -4,6 +4,8 @@ Kurz je kořenová entita obsahu. Vlastní ho lektor, který ho vytvořil, schva
 
 Obsah kurzu (moduly, learn bloky, testy) má vlastní složky. Tato složka řeší kurz samotný, jeho stav, podklady (soubory, odkazy) a náhledový obrázek.
 
+Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
+
 ## Pojmy
 
 | Pojem | Význam |
@@ -19,6 +21,31 @@ Obsah kurzu (moduly, learn bloky, testy) má vlastní složky. Tato složka ře�
 | `modules_count_ai_generated` | Kolik modulů má AI vygenerovat (1–20, default 3). |
 
 Hierarchie obsahu: `Course` → `Module` (unikátní `title` v rámci kurzu) → `LearnBlock` (max. jeden aktivní na modul). Testy (`CourseAssessment`) visí na modulu (`pretest`, `practice`, `assessment`) nebo přímo na kurzu (`course_final`).
+
+## Endpointy
+
+Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz [Oprávnění](#oprávnění).
+
+| Metoda | Cesta | `operation_id` | Kdo | Co dělá |
+| --- | --- | --- | --- | --- |
+| GET | `/courses` | `list_courses` | kdokoli | Katalog s filtry. |
+| GET | `/courses/recommended` | `list_recommended_courses` | `user` | Doporučené kurzy. |
+| GET | `/courses/{course_id}` | `get_course` | kdokoli | Detail kurzu s moduly. |
+| GET | `/courses/{course_id}/image/{filename}` | `get_course_image` | kdokoli | Náhledový obrázek. |
+| POST | `/courses` | `create_course` | `lector` | Vytvoří kurz v `draft`. |
+| PUT | `/courses/{course_id}` | `update_course` | `lector` | Upraví kurz, `draft`/`generated` → `edited`. |
+| PUT | `/courses/{course_id}/status` | `update_course_status` | `lector` | Přechod stavu. |
+| PUT | `/courses/{course_id}/published` | `update_course_published` | `lector` | Publikuje / odpublikuje. |
+| DELETE | `/courses/{course_id}` | `delete_course` | `lector` | Smaže kurz (hard v `draft`, jinak soft). |
+| POST | `/courses/{course_id}/files` | `upload_course_file` | `lector` | Nahraje podkladový soubor. |
+| GET | `/courses/{course_id}/files` | `list_course_files` | `lector` | Seznam souborů. |
+| GET | `/courses/{course_id}/files/{file_id}/download` | `download_course_file` | `lector` | Stáhne soubor. |
+| DELETE | `/courses/{course_id}/files/{file_id}` | `delete_course_file` | `lector` | Smaže soubor. |
+| PUT | `/courses/{course_id}/image` | `upload_course_image` | `lector` | Nahraje obrázek. |
+| DELETE | `/courses/{course_id}/image` | `delete_course_image` | `lector` | Smaže obrázek. |
+| POST | `/courses/{course_id}/links` | `create_course_link` | `lector` | Přidá odkaz. |
+| GET | `/courses/{course_id}/links` | `list_course_links` | přihlášený | Seznam odkazů. |
+| DELETE | `/courses/{course_id}/links/{link_id}` | `delete_course_link` | `lector` | Smaže odkaz. |
 
 ## Tok
 
