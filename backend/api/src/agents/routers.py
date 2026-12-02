@@ -734,7 +734,7 @@ async def wiki_chat(
     dependencies=[require_role("superadmin")],
 )
 async def wiki_sync() -> WikiSyncResponse:
-    """Endpoint pro ruční synchronizaci a re-indexaci GitHub wiki."""
+    """Endpoint pro ruční re-indexaci wiki (wiki.md modulů backendu) pro wiki chat."""
 
     result = await sync_wiki()
 

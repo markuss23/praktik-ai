@@ -1,4 +1,4 @@
-"""Node pro generování embeddingů z wiki stránek a backend dokumentace."""
+"""Node pro generování embeddingů z wiki.md stránek."""
 
 import logging
 from langchain_core.documents.base import Document
@@ -16,13 +16,13 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
     Kolekce se před indexací celá vymaže, aby v ní nezůstaly chunky ze
     smazaných nebo zkrácených stránek. Během reindexace
     proto wiki chat může krátce odpovídat z neúplného indexu.
-    ID chunku = zdroj + title + index, takže se stránky ze dvou zdrojů
-    ani různá wiki.md navzájem nepřepisují.
+    ID chunku = cesta k souboru + index, takže se různá wiki.md navzájem
+    nepřepisují ani při shodném nadpisu.
     """
     pages: list[WikiPageData] = state.get("pages", [])
 
     if not pages:
-        # bez stránek index nemažeme — spíš selhal clone/načtení než že je vše smazané
+        # bez stránek index nemažeme — spíš selhalo načtení než že je vše smazané
         logger.warning("Žádné stránky ke zpracování, index ponechávám beze změny")
         return state
 
@@ -49,7 +49,6 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
                 metadata={
                     "title": page.title,
                     "file_path": page.file_path,
-                    "source": page.source,
                     "chunk_index": idx,
                 },
             )
@@ -58,7 +57,7 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
 
         vector_store.add_documents(
             documents,
-            ids=[f"{page.source}:{page.title}:{idx}" for idx in range(len(documents))],
+            ids=[f"{page.file_path}:{idx}" for idx in range(len(documents))],
         )
 
     return state

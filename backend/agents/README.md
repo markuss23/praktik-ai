@@ -13,7 +13,7 @@ LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových m
 | `image_generator/module` | Vygeneruje obrázek modulu. | `module_id` → `module-images/<id>/image.<ext>` v SeaweedFS | `POST /agents/generate-module-images` (background task) |
 | `podcast_generator` | Podcast k modulu: dialog dvou hlasů (host, expert). | `module_id` → scénář (LLM) → hlas (OpenAI Realtime) → `module-podcasts/<id>/podcast.wav`, `module.podcast_path` + `podcast_transcript` | `POST /agents/generate-module-podcast` (background task) |
 | `mindmap_generator` | Myšlenková mapa modulu. Není to graf, jen jedno LLM volání. | `module_id` → strom `{root, branches: [{label, children}]}` → `module.mindmap` | `POST /agents/generate-module-mindmap` (synchronně) |
-| `wiki/agent` | Stáhne GitHub wiki a zaindexuje ji. | repo z `settings.wiki` → kolekce `wiki_embeddings` | APScheduler (`wiki/agent/scheduler.py`), `POST /agents/wiki-sync` (superadmin) |
+| `wiki/agent` | Zaindexuje uživatelskou dokumentaci `wiki.md` (bez sekce Technické detaily). | `api/src/**/wiki.md` → kolekce `wiki_embeddings` | APScheduler (`wiki/agent/scheduler.py`), `POST /agents/wiki-sync` (superadmin) |
 | `wiki/mentor` | RAG chat nad wiki. | otázka → odpověď | `POST /agents/wiki-chat` (bez přihlášení) |
 | `open_question_evaluator` | Vyhodnotí odpověď na otevřenou otázku. Není to graf, jen jedno LLM volání. | otázka + odpověď → `is_correct`, `feedback` | `api/src/assessments/pretest/service.py` |
 

@@ -1,4 +1,4 @@
-"""Wiki mentor agent (RAG chat nad GitHub wiki obsahem)."""
+"""Wiki mentor agent (RAG chat nad uživatelskou dokumentací wiki.md)."""
 
 from agents.wiki.mentor.graph import create_graph
 

@@ -1,6 +1,7 @@
-"""Node pro načtení obsahu wiki stránek a backend dokumentace z lokálního disku."""
+"""Node pro načtení uživatelské dokumentace (wiki.md) z disku."""
 
 import logging
+import re
 from pathlib import Path
 
 from agents.base.loaders.markdown import MarkdownLoader
@@ -11,62 +12,75 @@ logger = logging.getLogger(__name__)
 # Kořen backendu (v kontejneru /code) — load_pages.py je v agents/wiki/agent/nodes/
 BACKEND_ROOT = Path(__file__).resolve().parents[4]
 
-# Uživatelská dokumentace modulů backendu. Záměrně jen wiki.md — technická
-# README.md ani prompty agentů (prompt.md) se neindexují, protože wiki chat je veřejný.
-BACKEND_DOCS_DIR = BACKEND_ROOT / "api" / "src"
-BACKEND_DOCS_PATTERN = "wiki.md"
+# Wiki chat je veřejný, proto se indexuje jen uživatelská dokumentace wiki.md.
+# Technická README.md, prompty agentů (prompt.md) ani GitHub wiki (datové modely,
+# návrhy) se neindexují.
+WIKI_DOCS_DIR = BACKEND_ROOT / "api" / "src"
+WIKI_DOCS_PATTERN = "wiki.md"
+
+_HEADING_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
+# Markdown odkaz na jiný .md soubor -> jen jeho text, ať se LLM nedostane k cestám
+_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]*\.md\)")
+# Sekce "## Technické detaily" (odkaz na README pro vývojáře) až po další "## " nebo konec
+_TECH_SECTION_RE = re.compile(
+    r"^##\s+Technické detaily\s*$.*?(?=^##\s|\Z)", re.MULTILINE | re.DOTALL
+)
 
 
-def load_wiki_pages(local_path: str, loader: MarkdownLoader) -> list[WikiPageData]:
+def page_title(content: str, fallback: str) -> str:
     """
-    Načte všechny .md stránky z naklonované GitHub wiki.
+    Vrátí nadpis stránky z prvního řádku "# ..." markdownu.
+
+    Args:
+        content: Obsah markdown souboru.
+        fallback: Název, který se použije, když soubor nadpis nemá (např. název složky modulu).
     """
-    md_files = sorted(Path(local_path).glob("*.md"))
-    logger.info(f"Nacitam {len(md_files)} wiki stranek z {local_path}...")
-
-    return [
-        WikiPageData(
-            title=md_file.stem,
-            file_path=str(md_file),
-            content=loader.load(str(md_file)),
-            source="wiki",
-        )
-        for md_file in md_files
-    ]
+    match = _HEADING_RE.search(content)
+    return match.group(1).strip() if match else fallback
 
 
-def load_backend_docs(
-    docs_dir: Path, backend_root: Path, loader: MarkdownLoader
-) -> list[WikiPageData]:
+def clean_content(content: str) -> str:
     """
-    Načte wiki.md všech modulů backendu jako kontext pro mentora.
+    Připraví wiki.md pro veřejný chat: vynechá sekci "Technické detaily"
+    a odkazy na jiné .md soubory nahradí jen jejich textem.
+    """
+    content = _TECH_SECTION_RE.sub("", content)
+    return _MD_LINK_RE.sub(r"\1", content).rstrip() + "\n"
+
+
+def load_wiki_docs(docs_dir: Path, loader: MarkdownLoader) -> list[WikiPageData]:
+    """
+    Načte wiki.md všech modulů backendu jako stránky pro wiki chat.
+
+    Args:
+        docs_dir: Adresář, ve kterém se rekurzivně hledají soubory wiki.md.
+        loader: Loader markdown souborů.
     """
     if not docs_dir.is_dir():
-        logger.warning(f"Adresar s backend dokumentaci {docs_dir} neexistuje")
+        logger.warning(f"Adresar s wiki dokumentaci {docs_dir} neexistuje")
         return []
 
-    md_files = sorted(docs_dir.rglob(BACKEND_DOCS_PATTERN))
-    logger.info(f"Nacitam {len(md_files)} wiki.md souboru backendu z {docs_dir}...")
+    md_files = sorted(docs_dir.rglob(WIKI_DOCS_PATTERN))
+    logger.info(f"Nacitam {len(md_files)} wiki.md souboru z {docs_dir}...")
 
-    return [
-        WikiPageData(
-            title=md_file.relative_to(backend_root).as_posix(),
-            file_path=str(md_file),
-            content=loader.load(str(md_file)),
-            source="backend_docs",
+    pages: list[WikiPageData] = []
+    for md_file in md_files:
+        content = clean_content(loader.load(str(md_file)))
+        pages.append(
+            WikiPageData(
+                title=page_title(content, fallback=md_file.parent.name),
+                file_path=str(md_file),
+                content=content,
+            )
         )
-        for md_file in md_files
-    ]
+    return pages
 
 
 def load_pages_node(state: WikiAgentState) -> WikiAgentState:
     """
-    Načte wiki stránky a wiki.md modulů backendu do state.
+    Načte wiki.md modulů backendu do state.
     """
-    loader = MarkdownLoader()
-
-    pages = load_wiki_pages(state["local_path"], loader)
-    pages += load_backend_docs(BACKEND_DOCS_DIR, BACKEND_ROOT, loader)
+    pages = load_wiki_docs(WIKI_DOCS_DIR, MarkdownLoader())
 
     return {
         **state,

@@ -1,4 +1,4 @@
-"""Periodická synchronizace GitHub wiki na pozadí přes APScheduler."""
+"""Periodická re-indexace wiki (wiki.md modulů backendu) na pozadí přes APScheduler."""
 
 import logging
 
