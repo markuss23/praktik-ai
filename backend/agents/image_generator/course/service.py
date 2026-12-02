@@ -5,6 +5,7 @@ from agents.image_generator.course.prompts import (
     DEFAULT_PROMPT,
     SETTING_KEY,
     render_user_prompt,
+    resolve_course_tone,
 )
 from agents.image_generator.course.state import CourseImageGeneratorState
 from agents.image_generator.graph import create_image_graph
@@ -24,6 +25,7 @@ def create_graph():
             default_prompt=DEFAULT_PROMPT,
             render_user_prompt=render_user_prompt,
             label=LABEL,
+            resolve_tone=resolve_course_tone,
         ),
         label=LABEL,
     )

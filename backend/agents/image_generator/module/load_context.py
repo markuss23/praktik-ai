@@ -38,6 +38,7 @@ def load_module_context_node(
         learn_block_content=active_learn_block.content if active_learn_block else None,
         course_title=course.title,
         subject_name=subject.name if subject else None,
+        block_code=block.code if block else None,
         block_name=block.name if block else None,
         block_description=block.description if block else None,
         target_name=target.name if target else None,

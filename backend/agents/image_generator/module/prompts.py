@@ -2,6 +2,7 @@
 
 from agents.image_generator.module.state import ModuleContext
 from agents.image_generator.prompt_template import (
+    TONE_BY_DOMAIN_RULE,
     render_classification,
     render_system_prompt,
 )
@@ -24,9 +25,11 @@ DEFAULT_PROMPT = render_system_prompt(
             "je jen jedna dílčí část kurzu a obrázek má odpovídat právě jí."
         ),
     ],
-    tone_source=(
-        "Obor ber z kontextu kurzu (PŘEDMĚT / OBOR, BLOK), texty modulu jsou až druhotné."
+    tone_rules=(
+        f"{TONE_BY_DOMAIN_RULE} Obor ber z kontextu kurzu (PŘEDMĚT / OBOR, BLOK), "
+        "texty modulu jsou až druhotné."
     ),
+    choose_tone=True,
 )
 
 
