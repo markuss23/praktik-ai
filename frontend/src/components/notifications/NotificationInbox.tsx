@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Inbox,
+  Loader2,
   Mail,
   MailCheck,
   RotateCw,
@@ -37,6 +38,10 @@ export interface NotificationInboxProps {
   emptyMessage?: string;
   /** Výška seznamu v px, nad kterou se roluje uvnitř karty. */
   maxListHeight?: number;
+  // Stránkování: tlačítko "Načíst starší" na konci seznamu.
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   onMarkRead?: (id: string) => void;
   onMarkUnread?: (id: string) => void;
   onDelete?: (id: string) => void;
@@ -69,6 +74,9 @@ export function NotificationInbox({
   title = "Schránka",
   emptyMessage = "Zatím tu nic není. Až se něco stane, najdete to tady.",
   maxListHeight = 400,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   onMarkRead,
   onMarkUnread,
   onDelete,
@@ -192,6 +200,14 @@ export function NotificationInbox({
               onDelete={onDelete ? () => onDelete(n.id) : undefined}
             />
           ))}
+          {hasMore && onLoadMore && (
+            <li className="flex shrink-0 justify-center p-2">
+              <Button variant="ghost" size="xs" onClick={onLoadMore} disabled={loadingMore}>
+                {loadingMore && <Loader2 data-icon="inline-start" className="animate-spin" />}
+                Načíst starší
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </section>

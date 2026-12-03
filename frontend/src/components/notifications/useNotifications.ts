@@ -2,96 +2,102 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  deleteNotification,
-  getNotificationPreferences,
+  getNotificationSettings,
   listNotifications,
+  loadReadIds,
   saveNotificationPreferences,
-  setNotificationsRead,
+  saveReadIds,
+  type NotificationSettings,
 } from "./api";
-import { resolveNotificationPreferences } from "./categories";
 import type {
   AppNotification,
-  NotificationAudience,
   NotificationCategory,
   NotificationPreferences,
 } from "./types";
 
-/**
- * Stav schránky a nastavení pro jeden profil. Změny přečtení a mazání se
- * promítnou hned (optimisticky); když server odmítne, data se načtou znovu.
- *
- * `categories` musí být stabilní reference (useMemo) — podle nich se doplní
- * výchozí nastavení a schovají notifikace kategorií, na které role nemá.
- */
-export function useNotifications(
-  audience: NotificationAudience,
-  categories: NotificationCategory[],
-  /** Celá sada kategorií profilu bez filtru role — pro schování nedostupných. */
-  allCategories: NotificationCategory[] = categories,
-) {
+// Stav schránky a nastavení notifikací přihlášeného uživatele. Výběr událostí
+// podle role dělá backend. Přečtení se ukládá jen v prohlížeči, projeví se hned.
+export function useNotifications() {
   const [items, setItems] = useState<AppNotification[]>([]);
-  const [storedPreferences, setStoredPreferences] =
-    useState<Partial<NotificationPreferences> | null>(null);
+  const [historyCategories, setHistoryCategories] = useState<NotificationCategory[]>([]);
+  const [total, setTotal] = useState(0);
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(
-    async (showLoading = true) => {
-      if (showLoading) setLoading(true);
-      setError(null);
-      try {
-        const [list, prefs] = await Promise.all([
-          listNotifications(audience),
-          getNotificationPreferences(audience),
-        ]);
-        setItems(list);
-        setStoredPreferences(prefs);
-      } catch {
-        setError("Notifikace se nepodařilo načíst.");
-      } finally {
-        if (showLoading) setLoading(false);
-      }
-    },
-    [audience],
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [page, nextSettings] = await Promise.all([
+        listNotifications(),
+        getNotificationSettings(),
+      ]);
+      setItems(page.notifications);
+      setHistoryCategories(page.categories);
+      setTotal(page.total);
+      setSettings(nextSettings);
+      // localStorage až na klientovi, ne v initializeru (SSR)
+      setReadIds(loadReadIds());
+    } catch {
+      setError("Notifikace se nepodařilo načíst.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // Notifikace kategorií, které jsou v profilu, ale role na ně nemá (např.
-  // schvalování pro lektora), schováme. Neznámé kategorie necháváme — backend
-  // může posílat i typy, o kterých frontend ještě neví.
-  const notifications = useMemo(() => {
-    const visible = new Set(categories.map((c) => c.id));
-    const hidden = new Set(
-      allCategories.filter((c) => !visible.has(c.id)).map((c) => c.id),
-    );
-    return hidden.size === 0 ? items : items.filter((n) => !hidden.has(n.category));
-  }, [items, categories, allCategories]);
+  // Chybu propustí dál, ať ji volající ukáže; načtené položky zůstanou.
+  const loadMore = useCallback(async () => {
+    setLoadingMore(true);
+    try {
+      const page = await listNotifications(items.length);
+      // Nová notifikace mezi stránkami posune offset, duplicitu zahodíme podle id.
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id));
+        return [...prev, ...page.notifications.filter((n) => !seen.has(n.id))];
+      });
+      setHistoryCategories((prev) => mergeCategories(prev, page.categories));
+      setTotal(page.total);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [items.length]);
+
+  const notifications = useMemo(
+    () => items.map((n) => ({ ...n, read: readIds.has(n.id) })),
+    [items, readIds],
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications],
   );
 
-  const preferences = useMemo(
-    () => resolveNotificationPreferences(categories, storedPreferences),
-    [categories, storedPreferences],
+  // Pro schránku: kategorie z nastavení (s popisem) + události z historie,
+  // které v nastavení nejsou (např. po změně role).
+  const categories = useMemo(
+    () => mergeCategories(settings?.categories ?? [], historyCategories),
+    [settings, historyCategories],
   );
 
   const setRead = useCallback(
-    async (ids: string[], read = true) => {
+    (ids: string[], read: boolean) => {
       if (ids.length === 0) return;
-      const target = new Set(ids);
-      setItems((prev) => prev.map((n) => (target.has(n.id) ? { ...n, read } : n)));
-      try {
-        await setNotificationsRead(audience, ids, read);
-      } catch {
-        void load(false);
+      const next = new Set(readIds);
+      for (const id of ids) {
+        if (read) next.add(id);
+        else next.delete(id);
       }
+      saveReadIds(next);
+      setReadIds(next);
     },
-    [audience, load],
+    [readIds],
   );
 
   const markRead = useCallback((id: string) => setRead([id], true), [setRead]);
@@ -101,38 +107,37 @@ export function useNotifications(
     [notifications, setRead],
   );
 
-  const remove = useCallback(
-    async (id: string) => {
-      setItems((prev) => prev.filter((n) => n.id !== id));
-      try {
-        await deleteNotification(audience, id);
-      } catch {
-        void load(false);
-      }
-    },
-    [audience, load],
-  );
-
-  /** Uloží nastavení; chybu propustí dál, ať ji modal může ukázat. */
+  // Chybu propustí dál, ať ji modal může ukázat.
   const savePreferences = useCallback(
     async (next: NotificationPreferences) => {
-      const saved = await saveNotificationPreferences(audience, next);
-      setStoredPreferences(saved);
+      if (!settings) return;
+      setSettings(await saveNotificationPreferences(settings.categories, next));
     },
-    [audience],
+    [settings],
   );
 
   return {
     notifications,
+    categories,
+    settings,
     unreadCount,
     loading,
+    loadingMore,
+    hasMore: items.length < total,
     error,
-    preferences,
     markRead,
     markUnread,
     markAllRead,
-    remove,
+    loadMore,
     savePreferences,
-    refetch: () => load(false),
+    refetch: () => void load(),
   };
+}
+
+function mergeCategories(
+  base: NotificationCategory[],
+  extra: NotificationCategory[],
+): NotificationCategory[] {
+  const known = new Set(base.map((c) => c.id));
+  return [...base, ...extra.filter((c) => !known.has(c.id))];
 }

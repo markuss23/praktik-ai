@@ -1,13 +1,7 @@
-// Doménové typy pro schránku notifikací a jejich nastavení.
-//
-// Modul je sdílený mezi profilem studenta (/profil) a profilem v adminu —
-// liší se jen `audience`, podle které se vybere sada kategorií a data.
+// Doménové typy pro schránku notifikací a jejich nastavení na profilu.
+// Kategorie = událost z backendu (event_key), roli řeší backend.
 
 import type { LucideIcon } from "lucide-react";
-import type { AppRole } from "@/lib/keycloak";
-
-/** Kterému profilu notifikace patří — určuje kategorie i zdroj dat. */
-export type NotificationAudience = "user" | "admin";
 
 /** Kam se notifikace doručí: do schránky v aplikaci, nebo i e-mailem. */
 export type NotificationChannel = "inApp" | "email";
@@ -26,7 +20,7 @@ export type NotificationTone =
 
 export interface NotificationCategory {
   id: string;
-  /** Krátký název do schránky i nastavení („Odpovědi na tikety"). */
+  // Krátký název do schránky i nastavení ("Kurz schválen").
   label: string;
   /** Jedna věta do nastavení — co přesně v kategorii chodí. */
   description: string;
@@ -34,13 +28,8 @@ export interface NotificationCategory {
   tone: NotificationTone;
   /** Výchozí stav kanálů pro nového uživatele. */
   defaults: Record<NotificationChannel, boolean>;
-  /**
-   * Kanály, které uživatel nemůže vypnout (např. systémová oznámení ve
-   * schránce). Přepínač je v nastavení vidět, ale je zamčený.
-   */
+  // Kanály, které uživatel nemůže vypnout (povinná notifikace); přepínač je vidět, ale zamčený.
   locked?: NotificationChannel[];
-  /** Kategorie se ukáže jen od této role výš (např. schvalování → garant). */
-  minRole?: AppRole;
 }
 
 /** Jedna položka ve schránce. Pojmenované `AppNotification`, aby se nebilo s DOM `Notification`. */
@@ -62,5 +51,6 @@ export interface AppNotification {
 export interface NotificationPreferences {
   /** `categoryId → kanál → zapnuto`. Chybějící kategorie berou `defaults`. */
   channels: Record<string, Record<NotificationChannel, boolean>>;
+  // Backend frekvenci e-mailů zatím nemá, modal ji bez showEmailDigest neukazuje.
   emailDigest: EmailDigest;
 }

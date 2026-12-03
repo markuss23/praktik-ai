@@ -40,6 +40,8 @@ export interface NotificationSettingsModalProps {
   onSave: (preferences: NotificationPreferences) => Promise<void> | void;
   /** Které kanály nabídnout; výchozí schránka i e-mail. */
   channels?: NotificationChannel[];
+  // Výběr frekvence e-mailů; backend ji zatím neukládá, proto výchozí skrytý.
+  showEmailDigest?: boolean;
   title?: string;
   description?: string;
 }
@@ -56,6 +58,7 @@ export function NotificationSettingsModal({
   preferences,
   onSave,
   channels = ["inApp", "email"],
+  showEmailDigest = false,
   title = "Nastavení notifikací",
   description = "Vyberte, o čem vám máme dát vědět a kam. Změny platí pro nové notifikace.",
 }: NotificationSettingsModalProps) {
@@ -82,9 +85,9 @@ export function NotificationSettingsModal({
     }));
   };
 
-  const offersEmail = channels.includes("email");
+  const offersDigest = showEmailDigest && channels.includes("email");
   const anyEmailOn = categories.some((c) => draft.channels[c.id]?.email);
-  const dirty = !samePreferences(categories, channels, draft, preferences);
+  const dirty = !samePreferences(categories, channels, offersDigest, draft, preferences);
 
   const handleSave = async () => {
     setSaving(true);
@@ -205,7 +208,7 @@ export function NotificationSettingsModal({
           })}
         </div>
 
-        {offersEmail && (
+        {offersDigest && (
           <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p id={digestLabelId} className="text-sm font-medium text-foreground">
@@ -260,10 +263,11 @@ function lockedHint(locked: NotificationChannel[]): string {
 function samePreferences(
   categories: NotificationCategory[],
   channels: NotificationChannel[],
+  compareDigest: boolean,
   a: NotificationPreferences,
   b: NotificationPreferences,
 ): boolean {
-  if (channels.includes("email") && a.emailDigest !== b.emailDigest) return false;
+  if (compareDigest && a.emailDigest !== b.emailDigest) return false;
   return categories.every((c) =>
     channels.every((ch) => !!a.channels[c.id]?.[ch] === !!b.channels[c.id]?.[ch]),
   );

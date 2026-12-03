@@ -1,158 +1,53 @@
-// Sady kategorií notifikací pro jednotlivé profily.
-//
-// Nová kategorie = nová položka tady; schránka i modal nastavení si ji
-// převezmou samy. `id` musí odpovídat tomu, co bude posílat backend.
+// Kategorie notifikací = události z backendu (NotificationEvent). Název, popis
+// a povinnost posílá backend (EVENT_CATALOG v backend/api/notifications/preferences.py),
+// tady je jen ikona a barva. Nová událost bez záznamu dostane obecnou ikonu.
 
 import {
-  Award,
+  Archive,
   BadgeCheck,
-  BookOpen,
+  BadgeX,
   ClipboardCheck,
-  Clock,
-  Library,
-  Megaphone,
-  MessageSquareReply,
   Sparkles,
-  Star,
-  Ticket,
-  UserPlus,
+  TriangleAlert,
+  Undo2,
 } from "lucide-react";
-import { hasMinRole, type AppRole } from "@/lib/keycloak";
+import { FALLBACK_NOTIFICATION_CATEGORY } from "./NotificationCategoryIcon";
 import type {
   EmailDigest,
-  NotificationAudience,
   NotificationCategory,
   NotificationChannel,
   NotificationPreferences,
 } from "./types";
 
-// Systémová oznámení jsou v obou profilech stejná a ve schránce nejdou vypnout —
-// údržba nebo změna podmínek se k uživateli dostat musí.
-const SYSTEM_CATEGORY: NotificationCategory = {
-  id: "system",
-  label: "Systémová oznámení",
-  description: "Plánovaná údržba, nové funkce a důležité změny platformy.",
-  icon: Megaphone,
-  tone: "gradient-r",
-  defaults: { inApp: true, email: true },
-  locked: ["inApp"],
+const EVENT_STYLES: Record<string, Pick<NotificationCategory, "icon" | "tone">> = {
+  course_generated: { icon: Sparkles, tone: "gradient-r" },
+  course_generation_failed: { icon: TriangleAlert, tone: "destructive" },
+  course_submitted: { icon: ClipboardCheck, tone: "warning" },
+  course_approved: { icon: BadgeCheck, tone: "primary" },
+  course_rejected: { icon: Undo2, tone: "destructive" },
+  course_approval_revoked: { icon: BadgeX, tone: "warning" },
+  course_archived: { icon: Archive, tone: "tip" },
 };
 
-/** Profil studenta (/profil). */
-export const USER_NOTIFICATION_CATEGORIES: NotificationCategory[] = [
-  {
-    id: "ticket_reply",
-    label: "Odpovědi na tikety",
-    description: "Lektor odpověděl na váš dotaz k modulu.",
-    icon: MessageSquareReply,
-    tone: "tip",
-    defaults: { inApp: true, email: true },
-  },
-  {
-    id: "course_update",
-    label: "Novinky v kurzech",
-    description: "Nové moduly a změny v kurzech, do kterých jste zapsaní.",
-    icon: BookOpen,
-    tone: "primary",
-    defaults: { inApp: true, email: false },
-  },
-  {
-    id: "study_reminder",
-    label: "Připomínky studia",
-    description: "Upozornění na rozpracované moduly, ke kterým jste se dlouho nevrátili.",
-    icon: Clock,
-    tone: "warning",
-    defaults: { inApp: true, email: false },
-  },
-  {
-    id: "badge",
-    label: "Odznaky a odměny",
-    description: "Nově získané odznaky a postup na další úroveň.",
-    icon: Award,
-    tone: "brand-accent",
-    defaults: { inApp: true, email: false },
-  },
-  {
-    id: "material_activity",
-    label: "Veřejná databáze",
-    description: "Hodnocení a převzetí vašich materiálů ostatními.",
-    icon: Library,
-    tone: "tip",
-    defaults: { inApp: true, email: false },
-  },
-  SYSTEM_CATEGORY,
-];
+// Backend posílá všechny notifikace zapnuté, dokud je uživatel nevypne.
+const EVENT_DEFAULTS: Record<NotificationChannel, boolean> = { inApp: false, email: true };
 
-/** Profil v adminu (lektor a výš). */
-export const ADMIN_NOTIFICATION_CATEGORIES: NotificationCategory[] = [
-  {
-    id: "ticket_new",
-    label: "Nové tikety",
-    description: "Student položil dotaz k modulu ve vašem kurzu.",
-    icon: Ticket,
-    tone: "destructive",
-    defaults: { inApp: true, email: true },
-  },
-  {
-    id: "review_request",
-    label: "Kurzy ke schválení",
-    description: "Kurz čeká na vaše posouzení jako garanta.",
-    icon: ClipboardCheck,
-    tone: "warning",
-    defaults: { inApp: true, email: true },
-    minRole: "guarantor",
-  },
-  {
-    id: "review_result",
-    label: "Výsledek schválení",
-    description: "Váš kurz byl schválen, nebo vrácen k přepracování.",
-    icon: BadgeCheck,
-    tone: "primary",
-    defaults: { inApp: true, email: true },
-  },
-  {
-    id: "generation",
-    label: "AI generování",
-    description: "Dokončené nebo neúspěšné generování obsahu kurzu.",
-    icon: Sparkles,
-    tone: "gradient-r",
-    defaults: { inApp: true, email: false },
-  },
-  {
-    id: "enrollment",
-    label: "Noví studenti",
-    description: "Zápisy studentů do vašich kurzů.",
-    icon: UserPlus,
-    tone: "tip",
-    defaults: { inApp: true, email: false },
-  },
-  {
-    id: "feedback",
-    label: "Zpětná vazba",
-    description: "Hodnocení a komentáře studentů k vašim kurzům.",
-    icon: Star,
-    tone: "brand-accent",
-    defaults: { inApp: true, email: false },
-  },
-  SYSTEM_CATEGORY,
-];
-
-const CATEGORIES_BY_AUDIENCE: Record<NotificationAudience, NotificationCategory[]> = {
-  user: USER_NOTIFICATION_CATEGORIES,
-  admin: ADMIN_NOTIFICATION_CATEGORIES,
-};
-
-/**
- * Kategorie pro daný profil, odfiltrované podle role přihlášeného uživatele.
- * Bez `role` vrátí celou sadu profilu.
- */
-export function getNotificationCategories(
-  audience: NotificationAudience,
-  role?: AppRole,
-): NotificationCategory[] {
-  const all = CATEGORIES_BY_AUDIENCE[audience];
-  if (!role) return all;
-  return all.filter((c) => !c.minRole || hasMinRole(role, c.minRole));
+export function notificationCategory(
+  eventKey: string,
+  label: string,
+  description = "",
+  mandatory = false,
+): NotificationCategory {
+  const style = EVENT_STYLES[eventKey] ?? FALLBACK_NOTIFICATION_CATEGORY;
+  return {
+    id: eventKey,
+    label,
+    description,
+    icon: style.icon,
+    tone: style.tone,
+    defaults: { ...EVENT_DEFAULTS },
+    locked: mandatory ? ["email"] : undefined,
+  };
 }
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<NotificationChannel, string> = {

@@ -304,7 +304,7 @@ export default function ProfilPage() {
             </motion.div>
           )}
 
-          <NotificationCenter audience="user" />
+          <NotificationCenter />
         </div>
       </div>
 
