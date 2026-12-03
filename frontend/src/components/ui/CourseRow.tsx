@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckCircle, ChevronRight, FileText } from "lucide-react";
+import { Check, CheckCircle, ChevronRight, FileText } from "lucide-react";
+import { COVER_MOTIFS } from "@/components/ui-kit/module-covers";
 import { cn } from "@/lib/utils";
 
 import {
@@ -10,7 +11,9 @@ import {
   modulesWord,
   type CourseItemProps,
 } from "./CourseItemParts";
-import { CourseImage } from "./CourseImage";
+import { courseCover } from "./CourseIconCard";
+// AI obrázky jsou dočasně vypnuté, řádek ukazuje stejnou dlaždici jako karta
+// import { CourseImage } from "./CourseImage";
 
 /**
  * Řádková podoba `CourseCard` pro výpis „Řádky" — stejná data, stejné stavy
@@ -30,14 +33,17 @@ export function CourseRow({
   duration,
   difficulty,
   completedModules = 0,
+  cover,
   totalModules = 0,
-  imageUrl,
+  // imageUrl,
   isEnrolled = false,
   isCompleted = false,
   href,
 }: CourseItemProps) {
   const status = getCourseStatus(isEnrolled, isCompleted);
   const done = status === "done";
+  const { motif, tone } = cover ?? courseCover(id);
+  const Cover = COVER_MOTIFS[motif];
   const hasProgress = totalModules > 0;
   const percent = hasProgress ? Math.round((completedModules / totalModules) * 100) : 0;
 
@@ -49,17 +55,35 @@ export function CourseRow({
         done ? "bg-success/[0.04]" : "transition-colors duration-200 group-hover:bg-muted/70 group-focus-visible:bg-muted/70",
       )}
     >
-      <div className="relative aspect-[16/10] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/[0.06] sm:w-40 sm:self-center">
-        <CourseImage
-          imageUrl={imageUrl}
-          alt=""
-          sizes="(min-width: 640px) 160px, 80px"
-          className={cn("transition-transform duration-500", done ? "opacity-80" : "group-hover:scale-[1.06]")}
-        />
+      {
+        // AI obrázek je dočasně vypnutý, místo něj dlaždice jako v CourseIconCard
+        // <div className="relative aspect-[16/10] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/[0.06] sm:w-40 sm:self-center">
+        //   <CourseImage
+        //     imageUrl={imageUrl}
+        //     alt=""
+        //     sizes="(min-width: 640px) 160px, 80px"
+        //     className={cn("transition-transform duration-500", done ? "opacity-80" : "group-hover:scale-[1.06]")}
+        //   />
+        //   {done && (
+        //     <div className="absolute inset-0 flex items-center justify-center bg-success/30">
+        //       <CheckCircle className="size-7 text-white drop-shadow" aria-hidden />
+        //     </div>
+        //   )}
+        // </div>
+      }
+      <div className="relative size-16 shrink-0 self-start sm:size-20 sm:self-center">
+        <div
+          className={cn(
+            "size-full overflow-hidden rounded-2xl ring-1 ring-foreground/[0.06] transition-transform duration-300 motion-reduce:transition-none",
+            done ? "opacity-80" : "group-hover:-rotate-3 group-hover:scale-105",
+          )}
+        >
+          <Cover tone={tone} variant="icon" />
+        </div>
         {done && (
-          <div className="absolute inset-0 flex items-center justify-center bg-success/30">
-            <CheckCircle className="size-7 text-white drop-shadow" aria-hidden />
-          </div>
+          <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full bg-success text-white ring-3 ring-card">
+            <Check className="size-3.5" strokeWidth={3} aria-hidden />
+          </span>
         )}
       </div>
 
@@ -120,7 +144,10 @@ export function CourseRow({
 export function CourseRowSkeleton() {
   return (
     <div className="grid animate-pulse grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5 xl:grid-cols-[auto_minmax(0,1fr)_200px_168px] xl:gap-8">
-      <div className="aspect-[16/10] w-20 rounded-lg bg-muted sm:w-40" />
+      {
+        // S AI obrázkem: <div className="aspect-[16/10] w-20 rounded-lg bg-muted sm:w-40" />
+      }
+      <div className="size-16 rounded-2xl bg-muted sm:size-20" />
       <div className="space-y-2.5">
         <div className="h-5 w-1/2 rounded bg-muted" />
         <div className="hidden h-3.5 w-5/6 rounded bg-muted sm:block" />

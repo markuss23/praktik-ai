@@ -16,7 +16,8 @@ export const COURSE_STEPS: { key: CourseStep; label: string; hint: string }[] = 
   { key: 'pretest', label: 'Pretest', hint: 'Vstupní test k modulům' },
   { key: 'tests', label: 'Testy', hint: 'Procvičování a testy k modulům' },
   { key: 'final', label: 'Závěrečný test', hint: 'Test na konci kurzu' },
-  { key: 'summary', label: 'Souhrn', hint: 'Popis, obrázek a dokončení' },
+  // AI obrázky jsou dočasně vypnuté, původně 'Popis, obrázek a dokončení'
+  { key: 'summary', label: 'Souhrn', hint: 'Popis a dokončení' },
 ];
 
 export function courseStepLabel(step: CourseStep): string {

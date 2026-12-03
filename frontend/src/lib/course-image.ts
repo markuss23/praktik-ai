@@ -1,4 +1,6 @@
-import { API_BASE_URL, backendUrl } from "./constants";
+// backendUrl potřebují jen AI obrázky, ty jsou dočasně vypnuté
+// import { API_BASE_URL, backendUrl } from "./constants";
+import { API_BASE_URL } from "./constants";
 
 /** Výchozí náhled kurzu, dokud lektor nenahraje nebo nevygeneruje vlastní. */
 export const DEFAULT_COURSE_IMAGE = "/courseai2.png";
@@ -21,7 +23,10 @@ export interface PixelArea {
 
 /** URL náhledu pro `<img>`; backend vrací cestu `/api/v1/...` bez prefixu proxy. */
 export function courseImageSrc(imageUrl?: string | null): string {
-  return imageUrl ? backendUrl(imageUrl) : DEFAULT_COURSE_IMAGE;
+  // AI obrázky jsou dočasně vypnuté, všude se ukazuje výchozí obrázek
+  void imageUrl;
+  return DEFAULT_COURSE_IMAGE;
+  // return imageUrl ? backendUrl(imageUrl) : DEFAULT_COURSE_IMAGE;
 }
 
 /**

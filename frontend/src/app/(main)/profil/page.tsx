@@ -7,7 +7,8 @@ import { ProfileProgressCard, ProgressItem } from '@/components/profile/ProfileP
 import { ProfileStatsGrid } from '@/components/profile/ProfileStatsGrid';
 import { ProfileBadgesCard, Badge } from '@/components/profile/ProfileBadgesCard';
 import { ProfileModulesSection } from '@/components/profile/ProfileModulesSection';
-import { CompetenceProfileSection } from '@/components/profile/competences/CompetenceProfileSection';
+// Kompetenční profil je dočasně skrytý
+// import { CompetenceProfileSection } from '@/components/profile/competences/CompetenceProfileSection';
 import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
 import { AiPreferencesModal } from '@/components/profile/AiPreferencesModal';
 import { AppearanceCard } from '@/components/profile/AppearanceCard';
@@ -285,7 +286,10 @@ export default function ProfilPage() {
               <AiTokenUsageCard />
             </motion.div>
           )}
-          <CompetenceProfileSection enrollments={enrollments} enrollmentsLoading={enrollmentsLoading} />
+          {
+            // Kompetenční profil je dočasně skrytý
+            // <CompetenceProfileSection enrollments={enrollments} enrollmentsLoading={enrollmentsLoading} />
+          }
 
           {/* Modules sections */}
           {enrollmentsLoading ? (

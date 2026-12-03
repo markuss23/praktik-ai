@@ -54,7 +54,8 @@ export function collectReviewWarnings(
   const add = (text: string, target: string) => warnings.push({ text, target });
 
   if (!course.description?.trim()) add('Kurz nemá popis.', 'summary');
-  if (!course.imageUrl) add('Kurz nemá vlastní náhledový obrázek, zobrazí se výchozí.', 'summary');
+  // AI obrázky jsou dočasně vypnuté
+  // if (!course.imageUrl) add('Kurz nemá vlastní náhledový obrázek, zobrazí se výchozí.', 'summary');
 
   const missingCategories = [
     !course.krauuCompetences?.length && 'KRAUU kompetence',

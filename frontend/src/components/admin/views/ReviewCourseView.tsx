@@ -451,7 +451,8 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
       <StepFrame
         label={stepOf(1, totalSteps)}
         title="Souhrn kurzu"
-        description="Zkontrolujte popis, zařazení a náhledový obrázek kurzu."
+        // AI obrázky jsou dočasně vypnuté, původně "Zkontrolujte popis, zařazení a náhledový obrázek kurzu."
+        description="Zkontrolujte popis a zařazení kurzu."
         bodyRef={bodyRef}
         footer={<>{footerNav}{nextButton}</>}
       >
