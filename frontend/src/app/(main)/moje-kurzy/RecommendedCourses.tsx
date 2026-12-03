@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import type { Course } from '@/api';
 import { getRecommendedCourses } from '@/lib/api-client';
-import { CourseCard } from '@/components/ui';
+import { CourseCard, CourseCardSkeleton, courseCategoryLabel } from '@/components/ui';
 
 const LIMIT = 3;
 
@@ -57,10 +57,7 @@ export function RecommendedCourses() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {Array.from({ length: LIMIT }, (_, i) => (
-            <div
-              key={i}
-              className="bg-card rounded-lg border border-border h-[554px] animate-pulse"
-            />
+            <CourseCardSkeleton key={i} />
           ))}
         </div>
       ) : (
@@ -74,7 +71,7 @@ export function RecommendedCourses() {
               duration={c.durationMinutes ?? (c.modulesCount ? c.modulesCount * 20 : 60)}
               difficulty={c.difficulty}
               imageUrl={c.imageUrl}
-              block={c.courseBlock}
+              category={courseCategoryLabel(c)}
               completedModules={0}
               totalModules={c.modulesCount ?? 0}
             />

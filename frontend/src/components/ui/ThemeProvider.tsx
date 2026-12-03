@@ -7,7 +7,9 @@ import { DEFAULT_THEME, THEME_KEY_PREFIX, isTheme, userThemeKey, type Theme } fr
 
 interface ThemeContextValue {
   theme: Theme;
+  isDark: boolean;
   setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -108,7 +110,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const toggleTheme = useCallback(() => {
+    setTheme(readTheme() === "dark" ? "light" : "dark");
+  }, [setTheme]);
+
+  const value = useMemo(
+    () => ({ theme, isDark: theme === "dark", setTheme, toggleTheme }),
+    [theme, setTheme, toggleTheme],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

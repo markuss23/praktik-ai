@@ -1,40 +1,27 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle, ChevronRight, Clock, FileText } from "lucide-react";
-import { type CourseBlock, type Difficulty } from "@/api";
-import { courseBlockTone } from "@/lib/course-categories";
-import { DIFFICULTY_LABELS } from "@/lib/difficulty";
-import { cn, czechPlural } from "@/lib/utils";
+import { CheckCircle, ChevronRight, FileText } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-import { buttonVariants } from "../ui-kit/button";
-import { Progress } from "../ui-kit/progress";
-import { CourseBlockEyebrow } from "./CourseBlockEyebrow";
+import {
+  CourseCta,
+  CourseMeta,
+  CourseProgressBlock,
+  getCourseStatus,
+  modulesWord,
+  type CourseItemProps,
+} from "./CourseItemParts";
 import { CourseImage } from "./CourseImage";
 
-interface CourseRowProps {
-  id: string;
-  title: string;
-  description: string;
-  duration: number;
-  difficulty?: Difficulty | null;
-  completedModules?: number;
-  totalModules?: number;
-  // imageUrl z API kurzu; null = výchozí obrázek
-  imageUrl?: string | null;
-  isEnrolled?: boolean;
-  isCompleted?: boolean;
-  // Tematický blok: nadtitulek, hřbet na levém okraji a tón řádku v barvě bloku.
-  block?: CourseBlock | null;
-}
-
 /**
- * Řádková podoba `CourseCard` pro výpis „Řádky" v katalogu — stejná data
- * i stavy (nezapsán / rozpracováno / dokončeno), jen naležato a bez velkého
- * obrázku. Řádky se skládají pod sebe do jedné bílé plochy (`<ul>` s
- * `divide-y`, každý řádek v `<li>`), proto řádek sám nemá rámeček ani stín.
+ * Řádková podoba `CourseCard` pro výpis „Řádky" — stejná data, stejné stavy
+ * i stejné kusy (meta, segmentovaný průběh, CTA). Řádky se skládají pod sebe
+ * do jedné bílé plochy (`<ul>` s `divide-y`), proto řádek sám nemá rámeček.
  *
- * Sloupce přibývají se šířkou: mobil = náhled + název + meta pod ním
- * a šipka, od `sm` tlačítko, od `lg` samostatný sloupec s meta, od `xl`
- * průběh.
+ * Sloupce přibývají se šířkou:
+ * - mobil: náhled + název + meta, vpravo šipka (celý řádek je odkaz),
+ * - `sm`: přibude popis a tlačítko,
+ * - `xl`: průběh dostane vlastní sloupec. Má ho každý řádek (i nezapsaný
+ *   ukazuje počet modulů), takže tlačítka i průběhy lícují pod sebou.
  */
 export function CourseRow({
   id,
@@ -47,125 +34,103 @@ export function CourseRow({
   imageUrl,
   isEnrolled = false,
   isCompleted = false,
-  block,
-}: CourseRowProps) {
-  const tone = courseBlockTone(block);
+  href,
+}: CourseItemProps) {
+  const status = getCourseStatus(isEnrolled, isCompleted);
+  const done = status === "done";
   const hasProgress = totalModules > 0;
-  const progressPercent = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
-  const difficultyLabel = difficulty ? DIFFICULTY_LABELS[difficulty] : "Začátečník";
-
-  const meta = (
-    <>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <Clock className="size-4" />
-        {duration} minut
-      </span>
-      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium whitespace-nowrap text-foreground">
-        {difficultyLabel}
-      </span>
-    </>
-  );
+  const percent = hasProgress ? Math.round((completedModules / totalModules) * 100) : 0;
 
   const row = (
     <div
-      data-course-block={tone ?? undefined}
       className={cn(
-        "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 transition-colors sm:px-5",
-        // Tón je u všech řádků stejný (barva Kontextu), blok nese nadtitulek a hřbet.
-        "bg-gradient-to-r from-block-context/12 to-transparent to-55%",
-        // Hřbet je absolutní ::before, do mřížky sloupců se nepočítá.
-        tone && "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-block",
-        // Pevné šířky drží sloupce zarovnané napříč řádky, i když se liší
-        // tlačítko („Pokračovat" × „Zobrazit" × „Dokončeno").
-        "lg:grid-cols-[auto_minmax(0,1fr)_220px_132px] xl:grid-cols-[auto_minmax(0,1fr)_220px_190px_132px]",
-        isCompleted ? "bg-success/5" : "group-hover:bg-muted/50",
+        "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5",
+        "xl:grid-cols-[auto_minmax(0,1fr)_200px_168px] xl:gap-8",
+        done ? "bg-success/[0.04]" : "transition-colors duration-200 group-hover:bg-muted/70 group-focus-visible:bg-muted/70",
       )}
     >
-      <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md sm:h-16 sm:w-28">
+      <div className="relative aspect-[16/10] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/[0.06] sm:w-40 sm:self-center">
         <CourseImage
           imageUrl={imageUrl}
           alt=""
-          sizes="112px"
-          className={cn("transition-transform duration-300", !isCompleted && "group-hover:scale-105")}
+          sizes="(min-width: 640px) 160px, 80px"
+          className={cn("transition-transform duration-500", done ? "opacity-80" : "group-hover:scale-[1.06]")}
         />
-        {isCompleted && (
+        {done && (
           <div className="absolute inset-0 flex items-center justify-center bg-success/30">
-            <CheckCircle className="size-6 text-white drop-shadow" />
+            <CheckCircle className="size-7 text-white drop-shadow" aria-hidden />
           </div>
         )}
       </div>
 
       <div className="min-w-0">
-        <CourseBlockEyebrow block={block} className="mb-0.5" />
-        <h3
-          className={cn(
-            "line-clamp-2 text-base font-semibold sm:line-clamp-1 sm:text-lg",
-            isCompleted ? "text-success" : "text-foreground transition-colors group-hover:text-gradient-r",
-          )}
+        <h3 className="line-clamp-2 text-base leading-snug font-semibold text-foreground sm:text-lg">{title}</h3>
+        <p className="mt-1 hidden max-w-[68ch] text-sm leading-6 text-muted-foreground sm:line-clamp-2">
+          {description}
+        </p>
+        <CourseMeta
+          duration={duration}
+          difficulty={difficulty}
+          className="mt-2 gap-x-3 text-[13px] sm:mt-3 sm:gap-x-4 sm:text-sm"
         >
-          {title}
-        </h3>
-        <p className="mt-0.5 hidden truncate text-sm text-muted-foreground sm:block">{description}</p>
-        {/* Pod lg nemá meta vlastní sloupec, jede pod názvem. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground lg:hidden">
-          {meta}
-        </div>
+          {/* Pod xl nemá průběh vlastní sloupec — počet modulů a procenta jedou sem. */}
+          {hasProgress && (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap xl:hidden">
+              <FileText className="size-4" aria-hidden />
+              {status === "idle"
+                ? `${totalModules} ${modulesWord(totalModules)}`
+                : `${done ? totalModules : completedModules}/${totalModules} ${modulesWord(totalModules)}`}
+              {status !== "idle" && (
+                <span className="font-semibold text-primary tabular-nums">· {done ? 100 : percent}%</span>
+              )}
+            </span>
+          )}
+        </CourseMeta>
       </div>
-
-      <div className="hidden items-center gap-3 text-sm text-muted-foreground lg:flex">{meta}</div>
 
       <div className="hidden xl:block">
         {hasProgress && (
-          <>
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
-              <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
-                <FileText className="size-4 text-muted-foreground" />
-                {completedModules}/{totalModules} {czechPlural(totalModules, "modul", "moduly", "modulů")}
-              </span>
-              <span
-                className={cn(
-                  "font-medium",
-                  isCompleted ? "text-success" : isEnrolled ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {isCompleted ? "Hotovo" : isEnrolled ? `${progressPercent}%` : "Nezapsán"}
-              </span>
-            </div>
-            <Progress
-              value={isEnrolled || isCompleted ? progressPercent : 0}
-              className="w-full [&_[data-slot=progress-track]]:h-1.5"
-            />
-          </>
+          <CourseProgressBlock status={status} completedModules={completedModules} totalModules={totalModules} />
         )}
       </div>
 
-      {isCompleted ? (
-        <span className="inline-flex items-center gap-1.5 justify-self-end text-sm font-semibold whitespace-nowrap text-success">
-          <CheckCircle className="size-4.5" />
-          <span className="hidden sm:inline">Dokončeno</span>
-        </span>
-      ) : (
-        <>
-          {/* Celý řádek je odkaz — tlačítko je jen vizuál, proto <span>. */}
-          <span
-            className={cn(
-              buttonVariants({ variant: isEnrolled ? "brand" : "default", size: "lg" }),
-              "hidden justify-self-end px-4 font-semibold sm:inline-flex",
-            )}
-          >
-            {isEnrolled ? "Pokračovat" : "Zobrazit"}
-            <ArrowRight data-icon="inline-end" className="size-4" />
-          </span>
+      <div className="justify-self-end xl:justify-self-stretch">
+        <CourseCta status={status} size="sm" compact className="hidden w-full sm:inline-flex" />
+        {done ? (
+          <CheckCircle aria-label="Dokončeno" className="size-5 text-success sm:hidden" />
+        ) : (
           <ChevronRight aria-hidden className="size-5 text-muted-foreground sm:hidden" />
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 
   // Dokončený kurz je klikací taky — detail kurzu slouží jako zpětný náhled.
   return (
-    <Link href={`/courses/${id}`} className="group block outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+    <Link
+      href={href ?? `/courses/${id}`}
+      className="group block outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+    >
       {row}
     </Link>
+  );
+}
+
+/** Zástupný řádek při načítání — stejná mřížka jako `CourseRow`. */
+export function CourseRowSkeleton() {
+  return (
+    <div className="grid animate-pulse grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5 xl:grid-cols-[auto_minmax(0,1fr)_200px_168px] xl:gap-8">
+      <div className="aspect-[16/10] w-20 rounded-lg bg-muted sm:w-40" />
+      <div className="space-y-2.5">
+        <div className="h-5 w-1/2 rounded bg-muted" />
+        <div className="hidden h-3.5 w-5/6 rounded bg-muted sm:block" />
+        <div className="h-5 w-48 rounded bg-muted" />
+      </div>
+      <div className="hidden space-y-2.5 xl:block">
+        <div className="h-4 w-24 rounded bg-muted" />
+        <div className="h-1.5 w-full rounded-full bg-muted" />
+      </div>
+      <div className="hidden h-10 w-28 rounded-lg bg-muted sm:block xl:w-full" />
+    </div>
   );
 }

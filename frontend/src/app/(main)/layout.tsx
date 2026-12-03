@@ -6,7 +6,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     // AI chat — na všech veřejných stránkách.
     <SupportChatProvider>
-      <div className="flex flex-col min-h-screen" style={{ backgroundColor: 'var(--muted)' }}>
+      <div className="flex flex-col min-h-screen bg-page">
         <Header />
         <main className="flex-1" style={{ maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
           {children}

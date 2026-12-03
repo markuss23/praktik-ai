@@ -1,6 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useTheme } from "@/hooks/useTheme";
 
 import {
   AccordionContent,
@@ -8,7 +9,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui-kit/accordion";
 import { Button } from "@/components/ui-kit/button";
-import { useTheme } from "@/components/ui/ThemeProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -71,15 +71,10 @@ export function Row({
 
 // Stejna volba jako na profilu, plati pro celou aplikaci
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const dark = theme === "dark";
-
-  function toggle() {
-    setTheme(dark ? "light" : "dark");
-  }
+  const { isDark: dark, toggleTheme } = useTheme();
 
   return (
-    <Button variant="outline" size="sm" onClick={toggle}>
+    <Button variant="outline" size="sm" onClick={toggleTheme}>
       {dark ? <Sun /> : <Moon />}
       {dark ? "Světlý režim" : "Tmavý režim"}
     </Button>

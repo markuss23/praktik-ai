@@ -86,6 +86,7 @@ export {
 export { Checkbox } from "../ui-kit/checkbox";
 export { RadioGroup, RadioGroupItem } from "../ui-kit/radio-group";
 export { Switch } from "../ui-kit/switch";
+export { SegmentedControl, SegmentedControlItem } from "../ui-kit/segmented-control";
 export {
   Progress,
   ProgressTrack,
@@ -131,8 +132,18 @@ export { FilterMultiSelect } from "./FilterMultiSelect";
 export { CatalogSelect, type CatalogOption } from "./CatalogSelect";
 export { CatalogMultiSelect, type CatalogOptionGroup } from "./CatalogMultiSelect";
 export { CategoryGroup, CourseCategories, MaterialCategories, ModuleCategories } from "./CategoryTags";
-export { CourseCard } from "./CourseCard";
-export { CourseRow } from "./CourseRow";
+export { CourseCard, CourseCardSkeleton } from "./CourseCard";
+export { CourseIconCard, CourseIconCardSkeleton, courseCover } from "./CourseIconCard";
+export { CourseRow, CourseRowSkeleton } from "./CourseRow";
+export type { CourseCover, CourseItemProps, CourseStatus } from "./CourseItemParts";
+export {
+  CategoryBubble,
+  CourseMeta,
+  CourseProgressBlock,
+  courseCategoryLabel,
+  getCourseStatus,
+  modulesWord,
+} from "./CourseItemParts";
 export { StatusBadge, PublishBadge, ModuleActiveBadge, GeneratingBadge } from "./Badge";
 export { Hint } from "./Hint";
 export { Modal } from "./Modal";
@@ -144,7 +155,6 @@ export {
   ReviewCardsSkeleton,
   AiMentorSkeleton,
   PageSpinner,
-  CourseDetailSkeleton,
   ProfileSkeleton,
   MaterialDetailSkeleton,
   MaterialGridSkeleton,

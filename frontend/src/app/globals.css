@@ -52,6 +52,10 @@
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
+  /* Pozadí stránky pod kartami. Ve světlém je to `muted` (šedá pod bílými
+     kartami); v tmavém by `muted` byl světlejší než `card` a karty by
+     vypadaly propadlé, proto má vlastní hodnotu — viz `.dark`. */
+  --page: var(--muted);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   /* Figma alert palette (697:1823) */
@@ -70,6 +74,21 @@
   --block-context: oklch(0.5883 0.0908 187.28); /* Kontext #298E86 */
   --block-transform: var(--gradient-r); /* Transformace */
   --block-apply: var(--brand-accent); /* Aplikace */
+
+  /* Doplňkové tóny coverů (module-covers.tsx) — stejná rodina jako pět
+     tónů výše: L 0.55–0.70, sytost 0.09–0.15, aby na blobu držela bílá
+     kresba. Odstíny vyplňují mezery mezi stávajícími tóny. */
+  --tone-coral: oklch(0.64 0.15 30); /* #D86353 */
+  --tone-clay: oklch(0.56 0.09 52); /* #9E6541 */
+  --tone-amber: oklch(0.7 0.14 75); /* #D0901E */
+  --tone-olive: oklch(0.64 0.12 122); /* #80973D */
+  --tone-teal: oklch(0.62 0.1 185); /* #26998E */
+  --tone-cyan: oklch(0.61 0.1 222); /* #2A90AE */
+  --tone-azure: oklch(0.59 0.13 250); /* #3781C7 */
+  --tone-orchid: oklch(0.6 0.15 318); /* #A55FB9 */
+  --tone-berry: oklch(0.56 0.15 348); /* #B14984 */
+  --tone-slate: oklch(0.55 0.035 255); /* #647386 */
+
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   /* Fokusový prstenec jede na brandové fialové (gradientR), ne na šedé. */
@@ -79,6 +98,9 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  /* Barva jedné datové řady v grafech (sloupce, pruhy). Ve světlém = brandová
+     fialová; v tmavém má vlastní, o kus tmavší krok — viz `.dark`. */
+  --chart-accent: var(--gradient-r);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -109,6 +131,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-chart-accent: var(--chart-accent);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -127,6 +150,7 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-page: var(--page);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -471,15 +495,18 @@ body.module-fullscreen footer {
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.145 0 0);
+  /* Neutrální plochy jsou o stupeň světlejší než výchozí shadcn dark
+     (0.145 / 0.205 / 0.269), aby tmavý režim nepůsobil tak černě.
+     Rozestupy page → card → muted zůstávají zachované. */
+  --background: oklch(0.205 0 0);
 
   --foreground: oklch(0.985 0 0);
 
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.25 0 0);
 
   --card-foreground: oklch(0.985 0 0);
 
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.25 0 0);
 
   --popover-foreground: oklch(0.985 0 0);
 
@@ -488,15 +515,18 @@ body.module-fullscreen footer {
 
   --primary-foreground: oklch(1 0 0);
 
-  --secondary: oklch(0.269 0 0);
+  --secondary: oklch(0.3 0 0);
 
   --secondary-foreground: oklch(0.985 0 0);
 
-  --muted: oklch(0.269 0 0);
+  --muted: oklch(0.3 0 0);
 
   --muted-foreground: oklch(0.708 0 0);
 
-  --accent: oklch(0.269 0 0);
+  /* Stránka nejtmavší, karty (`card`) nad ní o stupeň světlejší. */
+  --page: var(--background);
+
+  --accent: oklch(0.3 0 0);
 
   --accent-foreground: oklch(0.985 0 0);
 
@@ -523,9 +553,22 @@ body.module-fullscreen footer {
   --block-transform: var(--gradient-r);
   --block-apply: var(--brand-accent);
 
-  --border: oklch(1 0 0 / 10%);
+  /* Doplňkové tóny coverů — na tmavém podkladu o stupeň světlejší, stejně
+     jako gradientL/R výše. */
+  --tone-coral: oklch(0.71 0.15 30);
+  --tone-clay: oklch(0.66 0.09 52);
+  --tone-amber: oklch(0.72 0.14 75);
+  --tone-olive: oklch(0.71 0.12 122);
+  --tone-teal: oklch(0.7 0.1 185);
+  --tone-cyan: oklch(0.7 0.1 222);
+  --tone-azure: oklch(0.68 0.13 250);
+  --tone-orchid: oklch(0.69 0.15 318);
+  --tone-berry: oklch(0.66 0.15 348);
+  --tone-slate: oklch(0.66 0.035 255);
 
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(1 0 0 / 12%);
+
+  --input: oklch(1 0 0 / 17%);
 
   --ring: var(--gradient-r);
 
@@ -539,7 +582,11 @@ body.module-fullscreen footer {
 
   --chart-5: oklch(0.269 0 0);
 
-  --sidebar: oklch(0.205 0 0);
+  /* gradientR v dark (L 0.72) je na datové značky moc světlý — graf má
+     vlastní krok L 0.66, ověřený na kartě oklch(0.25): kontrast ≥ 3:1. */
+  --chart-accent: oklch(0.66 0.1301 287.77);
+
+  --sidebar: oklch(0.25 0 0);
 
   --sidebar-foreground: oklch(0.985 0 0);
 
@@ -547,11 +594,11 @@ body.module-fullscreen footer {
 
   --sidebar-primary-foreground: oklch(0.985 0 0);
 
-  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent: oklch(0.3 0 0);
 
   --sidebar-accent-foreground: oklch(0.985 0 0);
 
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: oklch(1 0 0 / 12%);
 
   --sidebar-ring: oklch(0.556 0 0);
 }

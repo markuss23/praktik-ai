@@ -20,6 +20,7 @@ import AssessmentReview from "@/components/module/AssessmentReview";
 import PaperSheets from "@/components/module/PaperSheets";
 import NotesPanel from "@/components/module/NotesPanel";
 import ScrollToBottomButton from "@/components/module/ScrollToBottomButton";
+import { getMockModuleDetail } from "@/components/courses/courseMocks";
 import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 
 type TabType = 'prirucka' | 'procvicovani' | 'test';
@@ -143,16 +144,21 @@ export default function ModulePage() {
       setError(null);
       if (isNaN(modId)) { setError('Modul nebyl nalezen.'); return; }
 
-      const moduleData = await getModule(modId);
+      // Ukázkové moduly (900101…) jen pro vývoj bez backendu — viz courseMocks.
+      const mock = process.env.NODE_ENV !== 'production' ? getMockModuleDetail(modId) : null;
+
+      const moduleData = mock?.module ?? await getModule(modId);
 
       // Kurz i progress závisí jen na moduleData.courseId — jedna vlna, ne dvě.
       // getModules je vynechané záměrně: getCourse moduly už vrací.
       // Zapisy bez catch: pri chybe by zapsany student videl zamek "Zapiste se"
-      const [courseData, progressData, enrollments] = await Promise.all([
-        getCourse(moduleData.courseId),
-        getAssessmentProgress(moduleData.courseId).catch(() => null),
-        getMyEnrollments(),
-      ]);
+      const [courseData, progressData, enrollments] = mock
+        ? [mock.course, mock.progress, mock.enrollment ? [mock.enrollment] : []]
+        : await Promise.all([
+            getCourse(moduleData.courseId),
+            getAssessmentProgress(moduleData.courseId).catch(() => null),
+            getMyEnrollments(),
+          ]);
       const activeModules = (courseData.modules ?? []).filter(m => m.isActive);
       const enrolled = enrollments.some(e => e.courseId === moduleData.courseId);
       const lock = getModuleLock(modId, activeModules, enrolled, progressData);
@@ -164,7 +170,7 @@ export default function ModulePage() {
       setAccessLock(lock);
       if (lock) return;
 
-      void markModuleVisited(modId);
+      if (!mock) void markModuleVisited(modId);
 
       // Splněné části odemknou záložky i v jiném prohlížeči (sessionStorage je nezná)
       const moduleProgress = progressData?.modules.find((p) => p.moduleId === modId);

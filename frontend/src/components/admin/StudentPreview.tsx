@@ -18,7 +18,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { Course, Module, PretestSettings } from '@/api';
-import { Button, CourseCard, CourseCategories, Input, ModuleCategories } from '@/components/ui';
+import { Button, CourseCard, CourseCategories, Input, ModuleCategories, courseCategoryLabel } from '@/components/ui';
 import PaperSheets from '@/components/module/PaperSheets';
 import { PretestPreview } from '@/components/module/PretestPreview';
 import { PreviewAssessmentSteps } from '@/components/module/PreviewAssessmentSteps';
@@ -34,7 +34,7 @@ import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 // Co náhled z kurzu a modulů potřebuje 
 export type PreviewCourse = Pick<
   Course,
-  'title' | 'description' | 'krauuCompetences' | 'bloomLevels' | 'crossSubjects' | 'imageUrl' | 'difficulty' | 'durationMinutes' | 'courseBlock'
+  'title' | 'description' | 'krauuCompetences' | 'bloomLevels' | 'crossSubjects' | 'imageUrl' | 'difficulty' | 'durationMinutes' | 'courseBlock' | 'courseSubject'
 >;
 export type PreviewModule = Pick<
   Module,
@@ -249,7 +249,7 @@ function CatalogScreen({ course, modules, enrolled, passed, onOpenCourse }: Cata
             duration={course.durationMinutes ?? (modules.length ? modules.length * 20 : 60)}
             difficulty={course.difficulty}
             imageUrl={course.imageUrl}
-            block={course.courseBlock}
+            category={courseCategoryLabel(course)}
             completedModules={completedModules}
             totalModules={modules.length}
             isEnrolled={enrolled}

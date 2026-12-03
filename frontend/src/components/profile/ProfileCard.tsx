@@ -48,7 +48,8 @@ export function ProfileCard({ name, role, avatarSrc, level, onEditClick }: Profi
               className="object-cover w-full h-full"
             />
           ) : (
-            // Vychozi avatar je tmave logo, v tmavem rezimu se invertuje na svetle
+            // Logo je černé SVG v <img> — tokeny ho nepřebarví, v tmavém
+            // režimu ho proto invertujeme, jinak by na tmavé ploše zmizelo.
             <Image
               src="/logo.svg"
               alt={name}

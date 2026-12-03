@@ -1,170 +1,154 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle, Clock, FileText } from "lucide-react";
-import { type CourseBlock, type Difficulty } from "@/api";
-import { courseBlockTone } from "@/lib/course-categories";
-import { DIFFICULTY_LABELS } from "@/lib/difficulty";
-import { cn, czechPlural } from "@/lib/utils";
+import { CheckCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-import { Button } from "../ui-kit/button";
-import { Card, CardContent, CardFooter } from "../ui-kit/card";
-import { Progress } from "../ui-kit/progress";
-import { CourseBlockEyebrow } from "./CourseBlockEyebrow";
+import {
+  CategoryBubble,
+  CourseCta,
+  CourseMeta,
+  CourseProgressBlock,
+  getCourseStatus,
+  type CourseItemProps,
+} from "./CourseItemParts";
 import { CourseImage } from "./CourseImage";
 
-interface CourseCardProps {
-  id: string;
-  title: string;
-  description: string;
-  duration: number;
-  /** Doporučená obtížnost. Pokud není uvedena, fallback na „Začátečník". */
-  difficulty?: Difficulty | null;
-  completedModules?: number;
-  totalModules?: number;
-  /** `imageUrl` z API kurzu; bez něj se ukáže výchozí obrázek. */
-  imageUrl?: string | null;
-  isEnrolled?: boolean;
-  isCompleted?: boolean;
-  // Tematický blok: nadtitulek, linka pod obrázkem a tón karty v barvě bloku.
-  block?: CourseBlock | null;
+interface CourseCardProps extends CourseItemProps {
   /** Místo odkazu na detail kurzu zavolá handler (náhled pro studenta v adminu). */
   onSelect?: () => void;
 }
 
+/**
+ * Karta kurzu pro výpis „Karty". Výška se řídí obsahem a v mřížce se karty
+ * natáhnou na nejvyšší v řádku (`h-full`); spodní blok (meta, průběh, CTA)
+ * drží `mt-auto`, takže tlačítka sedí v řádku na jedné lince bez ohledu na
+ * délku popisu.
+ *
+ * CTA je odsazené uvnitř karty — ne pruh přes celou šířku spodní hrany.
+ */
 export function CourseCard({
   id,
   title,
   description,
   duration,
   difficulty,
+  category,
   completedModules = 0,
   totalModules = 0,
   imageUrl,
   isEnrolled = false,
   isCompleted = false,
-  block,
+  href,
   onSelect,
 }: CourseCardProps) {
-  const hasProgress = totalModules > 0;
-  const progressPercent = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
-  const tone = courseBlockTone(block);
+  const status = getCourseStatus(isEnrolled, isCompleted);
+  const done = status === "done";
 
-  // Výška počítá s řádkem nadtitulku (h-4 + mb-1.5), bez něj stačilo 530 px. Řádek drží
-  // místo i u kurzu bez bloku, aby názvy karet v mřížce seděly na sebe. Tón papíru a stín
-  // jsou u všech karet stejné (barva Kontextu), blok nesou nadtitulek a linka pod obrázkem.
-  const cardContent = (
-    <Card
-      data-course-block={tone ?? undefined}
+  const card = (
+    <article
       className={cn(
-        "h-[554px] w-full max-w-[590px] gap-0 py-0 transition-all duration-300",
-        isCompleted ? "border-success opacity-75" : "hover:shadow-xl hover:shadow-block-context/30",
+        "flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-[box-shadow,transform,border-color] duration-300",
+        done
+          ? "border-success/40"
+          : "border-border group-hover:-translate-y-1 group-hover:border-foreground/15 group-hover:shadow-lg group-focus-visible:-translate-y-1 group-focus-visible:shadow-lg",
       )}
     >
-      {/* Course Image */}
-      <div className="relative h-[226px] w-full shrink-0 overflow-hidden">
+      <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted">
+        {/* Dekorativní — název kurzu je hned pod obrázkem. */}
         <CourseImage
           imageUrl={imageUrl}
-          alt={title}
-          className={cn("transition-transform duration-300", !isCompleted && "group-hover:scale-105")}
+          alt=""
+          sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw"
+          className={cn(
+            "transition-transform duration-500",
+            done ? "opacity-80" : "group-hover:scale-[1.04]",
+          )}
         />
-        {isCompleted && (
-          <div className="absolute inset-0 flex items-center justify-center bg-success/30">
-            <div className="rounded-full bg-card p-3 shadow-lg">
-              <CheckCircle className="size-8 text-success" />
-            </div>
+        {done && (
+          <div className="absolute inset-0 flex items-center justify-center bg-success/25">
+            <span className="rounded-full bg-card p-3 shadow-lg">
+              <CheckCircle className="size-7 text-success" aria-hidden />
+            </span>
           </div>
         )}
-        {tone && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-block" />}
+        {category && <CategoryBubble>{category}</CategoryBubble>}
       </div>
 
-      <CardContent className="flex min-h-0 grow flex-col bg-gradient-to-b from-transparent from-30% to-block-context/12 px-6 pt-6 pb-4">
-        <div>
-          <div className="mb-1.5 h-4">
-            <CourseBlockEyebrow block={block} />
-          </div>
-          <h3
-            className={cn(
-              "mb-3 line-clamp-2 min-h-[3.5rem] text-xl font-semibold",
-              isCompleted ? "text-success" : "text-gradient-r",
-            )}
-          >
-            {title}
-          </h3>
+      <div className="flex grow flex-col p-5 sm:p-6">
+        <h3 className="line-clamp-2 text-lg leading-6 font-semibold text-foreground">{title}</h3>
+        <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{description}</p>
 
-          <p className="mb-3 line-clamp-3 min-h-[3.75rem] text-sm text-muted-foreground">
-            {description}
-          </p>
-        </div>
+        <div className="mt-auto pt-5">
+          <CourseMeta duration={duration} difficulty={difficulty} />
 
-        <div className="mt-auto">
-          <div className="mb-3 flex items-center gap-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <Clock className="size-4" />
-              <span>{duration} minut</span>
-            </div>
-            <div className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
-              {difficulty ? DIFFICULTY_LABELS[difficulty] : 'Začátečník'}
-            </div>
-          </div>
-
-          {hasProgress && (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <FileText className="size-5 text-muted-foreground" />
-                  <span className="text-foreground">
-                    {completedModules}/{totalModules} {czechPlural(totalModules, 'modul', 'moduly', 'modulů')}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "text-sm font-medium",
-                    isCompleted ? "text-success" : isEnrolled ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {isCompleted ? 'Dokončeno' : isEnrolled ? `${progressPercent}%` : 'Nezapsán'}
-                </span>
-              </div>
-              <Progress
-                value={isEnrolled ? progressPercent : 0}
-                className="w-full [&_[data-slot=progress-track]]:h-2"
-              />
-            </div>
+          {totalModules > 0 && (
+            <CourseProgressBlock
+              status={status}
+              completedModules={completedModules}
+              totalModules={totalModules}
+              className="mt-4 border-t border-border pt-4"
+            />
           )}
-        </div>
-      </CardContent>
 
-      <CardFooter className="p-0">
-        {isCompleted ? (
-          <div className="flex w-full items-center justify-center gap-2 rounded-b-md border-t border-success/30 bg-success/10 px-6 py-3.5 font-semibold text-success transition-colors group-hover:bg-success/20">
-            <CheckCircle className="size-4.5" />
-            <span>Kurz dokončen</span>
-          </div>
-        ) : (
-          <Button
-            variant={isEnrolled ? "brand" : "default"}
-            className="h-auto w-full rounded-none rounded-b-md py-3.5 font-semibold"
-          >
-            <ArrowRight data-icon="inline-start" className="size-5" />
-            <span>{isEnrolled ? 'Pokračovat' : 'Zobrazit kurz'}</span>
-          </Button>
-        )}
-      </CardFooter>
-    </Card>
+          <CourseCta status={status} className="mt-5 w-full" />
+        </div>
+      </div>
+    </article>
   );
 
-  // Klávesnicí se karta ovládá přes tlačítko v patičce, klik z něj probublá.
+  // Klávesnicí se karta ovládá jako tlačítko, myší klikem kamkoli.
   if (onSelect) {
     return (
-      <div onClick={onSelect} className="group block cursor-pointer">
-        {cardContent}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onSelect}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
+        className="group block h-full cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {card}
       </div>
     );
   }
 
   // Dokončený kurz je klikací taky — detail kurzu slouží jako zpětný náhled.
   return (
-    <Link href={`/courses/${id}`} className="group block">
-      {cardContent}
+    <Link
+      href={href ?? `/courses/${id}`}
+      className="group block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {card}
     </Link>
+  );
+}
+
+/** Zástupná karta při načítání — stejná kostra jako `CourseCard`. */
+export function CourseCardSkeleton() {
+  return (
+    <div className="flex h-full animate-pulse flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="relative aspect-[16/9] w-full bg-muted">
+        <div className="absolute top-3.5 left-3.5 h-6 w-28 rounded-full rounded-bl-[3px] bg-foreground/[0.06]" />
+      </div>
+      <div className="flex grow flex-col p-5 sm:p-6">
+        <div className="h-5 w-3/4 rounded bg-muted" />
+        <div className="mt-4 h-3.5 w-full rounded bg-muted" />
+        <div className="mt-2.5 h-3.5 w-5/6 rounded bg-muted" />
+        <div className="mt-auto pt-6">
+          <div className="flex gap-3">
+            <div className="h-5 w-20 rounded bg-muted" />
+            <div className="h-5 w-24 rounded-full bg-muted" />
+          </div>
+          <div className="mt-4 border-t border-border pt-4">
+            <div className="h-4 w-28 rounded bg-muted" />
+            <div className="mt-2.5 h-1.5 w-full rounded-full bg-muted" />
+          </div>
+          <div className="mt-5 h-11 w-full rounded-lg bg-muted" />
+        </div>
+      </div>
+    </div>
   );
 }
