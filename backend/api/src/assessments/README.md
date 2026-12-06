@@ -138,7 +138,7 @@ Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`ag
 2. V `schemas.py` napiš `Settings` (s `extra="forbid"`), `State` a model pro `view`.
 3. V `service.py` napiš:
    - `async initial_state(db, user, course_assessment, cfg) -> State`
-   - `view(cfg, state) -> model` s poli `question` a volitelně `options`
+   - `view(cfg, state) -> model` s poli `question` a volitelně `options` a `terms` (jen `matching`)
    - `async evaluate_answer(db, course_assessment, cfg, state, answer) -> AnswerOutcome`
 4. V `__init__.py` exportuj `Settings`, `State`, `initial_state`, `view`, `evaluate_answer`. Vzor je `closed_questions/__init__.py`.
 5. Píše-li student volný text, přidej `TYPED_ANSWER = True` a ukládej `last_answer` do `State`.

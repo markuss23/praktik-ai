@@ -19,7 +19,7 @@ class MatchingSettings(BaseModel):
     )
 
     max_attempts: int = Field(
-        default=1, ge=1, description="Kolik pokusů má student na jeden pojem"
+        default=1, ge=1, description="Kolik pokusů má student na celou sadu"
     )
     pass_threshold: float = Field(
         default=0.75,
@@ -43,11 +43,12 @@ class MatchingSettings(BaseModel):
 class MatchingState(BaseModel):
     """Stav běhu uložený v session.state."""
 
-    current: int = Field(default=0, ge=0, description="Index aktuálního páru")
     attempts_used: int = Field(
-        default=0, ge=0, description="Pokusy spotřebované na aktuální pojem"
+        default=0, ge=0, description="Pokusy spotřebované na celou sadu"
     )
-    correct_count: int = Field(default=0, ge=0, description="Počet správně přiřazených pojmů")
+    correct_count: int = Field(
+        default=0, ge=0, description="Správné páry v posledním pokusu"
+    )
     order: list[int] = Field(
         default_factory=list,
         description="Zamíchané indexy pairs — pořadí definic v options (stabilní přes reload)",
@@ -55,7 +56,8 @@ class MatchingState(BaseModel):
 
 
 class MatchingView(BaseModel):
-    """Co student vidí — pojem a všechny definice v zamíchaném pořadí."""
+    """Co student vidí — všechny pojmy (terms) a všechny definice (options, zamíchané)."""
 
     question: str
+    terms: list[str]
     options: list[str]

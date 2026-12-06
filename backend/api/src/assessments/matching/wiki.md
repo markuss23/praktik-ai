@@ -13,17 +13,17 @@ Lektor ho může použít jako procvičování v modulu, jako test modulu nebo j
 
 ## Jak to funguje
 
-1. **Pojmy po jednom.** Vždy vidíš jeden pojem a seznam všech definic.
-2. **Zamíchané definice.** Definice jsou v náhodném pořadí. Během jednoho běhu testu se pořadí nemění.
-3. **Pokusy na pojem.** Když odpovíš špatně a ještě ti zbývají pokusy, dostaneš stejný pojem znovu.
-4. **Další pojem.** Po správné odpovědi nebo po vyčerpání pokusů jdeš na další pojem.
-5. **Výsledek.** Na konci se spočítá, kolik procent pojmů jsi přiřadil správně. Když dosáhneš hranice, kterou lektor nastavil, test je splněný.
-6. **Další pokus.** Nesplněný test můžeš spustit znovu.
+1. **Dva sloupce.** Vlevo vidíš všechny pojmy, vpravo všechny definice. Definice jsou zamíchané a během jednoho běhu testu se jejich pořadí nemění.
+2. **Spojování.** Ke každému pojmu přiřadíš jednu definici.
+3. **Odeslání.** Celé přiřazení odešleš najednou.
+4. **Další pokus.** Když nemáš vše správně a lektor povolil víc pokusů, můžeš přiřazení opravit a odeslat znovu.
+5. **Výsledek.** Spočítá se, kolik procent párů máš správně. Když dosáhneš hranice, kterou lektor nastavil, test je splněný.
+6. **Nový běh.** Nesplněný test můžeš spustit znovu.
 
 ### Co nastavuje lektor
 
 - **Páry.** Aspoň dva. Pojmy ani definice se nesmí opakovat.
-- **Počet pokusů na pojem.** Výchozí je jeden.
+- **Počet pokusů na celé přiřazení.** Výchozí je jeden.
 - **Hranice pro splnění.** Podíl správně přiřazených pojmů. Výchozí je 75 %.
 - **Zapnutí a povinnost.** Povinný test musí student splnit, aby se mu otevřel další krok.
 
@@ -31,8 +31,8 @@ Lektor může test nastavovat jen ve fázi úprav kurzu. Test bez párů student
 
 ## Co uvidí student
 
-- Vždy jeden pojem a všechny definice.
-- Po odpovědi, jestli byla správně. Slovní zpětnou vazbu tento test nedává.
+- Všechny pojmy a všechny definice najednou.
+- Po odeslání, jestli bylo vše správně. Slovní zpětnou vazbu tento test nedává.
 - Na konci skóre od 0 do 100 a jestli test splnil.
 
 ## Časté otázky

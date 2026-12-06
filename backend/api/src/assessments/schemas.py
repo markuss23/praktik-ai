@@ -98,6 +98,8 @@ class SessionStartResponse(BaseModel):
     session_id: int
     question: str
     options: list[str] | None = None
+    # Levý sloupec u formátu matching (options = pravý sloupec)
+    terms: list[str] | None = None
 
 
 class SessionAnswerResponse(BaseModel):
@@ -113,6 +115,7 @@ class SessionAnswerResponse(BaseModel):
     finished: bool
     question: str | None = None
     options: list[str] | None = None
+    terms: list[str] | None = None
     score: float | None = None
     is_passed: bool | None = None
     feedback: str | None = None

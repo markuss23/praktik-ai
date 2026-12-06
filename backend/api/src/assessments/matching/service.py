@@ -1,5 +1,6 @@
-"""Průběh přiřazování pojmů k definicím."""
+"""Průběh přiřazování pojmů k definicím — celá sada najednou."""
 
+import json
 import random
 
 from fastapi import HTTPException
@@ -12,6 +13,8 @@ from api.src.assessments.matching.schemas import (
 )
 from api.src.assessments.outcome import AnswerOutcome
 
+INSTRUCTION = "Přiřaď ke každému pojmu správnou definici."
+
 
 async def initial_state(
     db: Session, user, course_assessment, cfg: MatchingSettings
@@ -23,9 +26,28 @@ async def initial_state(
 
 def view(cfg: MatchingSettings, state: MatchingState) -> MatchingView:
     return MatchingView(
-        question=cfg.pairs[state.current].term,
+        question=INSTRUCTION,
+        terms=[p.term for p in cfg.pairs],
         options=[cfg.pairs[i].definition for i in state.order],
     )
+
+
+def _parse_answer(answer: str, count: int) -> list[str]:
+    """Odpověď = JSON pole textů definic, i-tá položka patří k i-tému pojmu."""
+    try:
+        chosen = json.loads(answer)
+    except json.JSONDecodeError:
+        chosen = None
+    if (
+        not isinstance(chosen, list)
+        or len(chosen) != count
+        or not all(isinstance(c, str) for c in chosen)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Odpověď musí být JSON pole {count} textů definic (pořadí podle pojmů).",
+        )
+    return chosen
 
 
 async def evaluate_answer(
@@ -35,28 +57,23 @@ async def evaluate_answer(
     state: MatchingState,
     answer: str,
 ) -> AnswerOutcome:
-    is_correct = answer.strip() == cfg.pairs[state.current].definition.strip()
-    attempts_used = state.attempts_used + 1
-
-    # Špatně a ještě zbývají pokusy — stejný pojem znovu
-    if not is_correct and attempts_used < cfg.max_attempts:
-        return AnswerOutcome(
-            state=state.model_copy(update={"attempts_used": attempts_used}),
-            is_correct=False,
-            finished=False,
-        )
-
+    chosen = _parse_answer(answer, len(cfg.pairs))
+    correct_count = sum(
+        c.strip() == p.definition.strip() for c, p in zip(chosen, cfg.pairs)
+    )
+    is_correct = correct_count == len(cfg.pairs)
     new_state = state.model_copy(
         update={
-            "current": state.current + 1,
-            "attempts_used": 0,
-            "correct_count": state.correct_count + int(is_correct),
+            "attempts_used": state.attempts_used + 1,
+            "correct_count": correct_count,
         }
     )
-    if new_state.current < len(cfg.pairs):
-        return AnswerOutcome(state=new_state, is_correct=is_correct, finished=False)
 
-    score_ratio = new_state.correct_count / len(cfg.pairs)
+    # Ne vše správně a zbývají pokusy — stejná sada znovu
+    if not is_correct and new_state.attempts_used < cfg.max_attempts:
+        return AnswerOutcome(state=new_state, is_correct=False, finished=False)
+
+    score_ratio = correct_count / len(cfg.pairs)
     return AnswerOutcome(
         state=new_state,
         is_correct=is_correct,

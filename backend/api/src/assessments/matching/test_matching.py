@@ -1,6 +1,8 @@
 import asyncio
+import json
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from api.src.assessments.matching import Settings, evaluate_answer, initial_state, view
@@ -18,25 +20,38 @@ def run(coro):
     return asyncio.run(coro)
 
 
-def test_full_run():
+def answer(*defs):
+    return json.dumps(list(defs))
+
+
+def test_view_shows_all():
     state = run(initial_state(None, None, None, CFG))
-    assert sorted(state.order) == [0, 1]
     v = view(CFG, state)
-    assert v.question == "A" and sorted(v.options) == ["a", "b"]
+    assert v.terms == ["A", "B"] and sorted(v.options) == ["a", "b"]
 
-    out = run(evaluate_answer(None, None, CFG, state, " a "))
-    assert out.is_correct and not out.finished and view(CFG, out.state).question == "B"
 
-    out = run(evaluate_answer(None, None, CFG, out.state, "a"))
-    assert not out.is_correct and out.finished
+def test_partial_score():
+    state = run(initial_state(None, None, None, CFG))
+    out = run(evaluate_answer(None, None, CFG, state, answer(" a ", "a")))
+    assert out.finished and not out.is_correct
     assert out.score == 50.0 and out.is_passed
 
 
-def test_retry_keeps_term():
+def test_retry_then_all_correct():
     cfg = CFG.model_copy(update={"max_attempts": 2})
     state = run(initial_state(None, None, None, cfg))
-    out = run(evaluate_answer(None, None, cfg, state, "b"))
-    assert not out.finished and out.state.current == 0 and out.state.attempts_used == 1
+    out = run(evaluate_answer(None, None, cfg, state, answer("b", "a")))
+    assert not out.finished and out.state.attempts_used == 1
+    out = run(evaluate_answer(None, None, cfg, out.state, answer("a", "b")))
+    assert out.finished and out.is_correct and out.score == 100.0
+
+
+@pytest.mark.parametrize("bad", ["nejson", '{"0": "a"}', answer("a"), "[1, 2]"])
+def test_bad_answer(bad):
+    state = run(initial_state(None, None, None, CFG))
+    with pytest.raises(HTTPException) as e:
+        run(evaluate_answer(None, None, CFG, state, bad))
+    assert e.value.status_code == 422
 
 
 def test_invalid_settings():
