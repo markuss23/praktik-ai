@@ -61,14 +61,15 @@ Všechna pole mají default, takže projde i `{}`. Formát vybírá `parse_setti
 
 1. Přidá tah studenta a spustí `agents/dialog/`. Ten znovu načte učební text a zavolá AI s tématem, textem a celou historií. Do poslední zprávy přidá pokyn, jestli AI smí nebo musí skončit. AI vrátí `ÚROVEŇ:` (0–3) a `OTÁZKA:` nebo `KONEC`.
    - Nečitelná úroveň = 1 (delta 0).
-   - Chybí `OTÁZKA:` i `KONEC` = celý text je otázka.
+   - Chybí `OTÁZKA:` i `KONEC` = otázka je zbytek textu bez řádku `ÚROVEŇ`.
+   - Parser ignoruje markdown (`**`, `#`), bere `ÚROVEŇ: 2.` i `KONEC.`.
 2. Úroveň se převede na deltu (`LEVEL_FACTOR`): 0 = `-max_step`, 1 = 0, 2 = `int(max_step/2)`, 3 = `+max_step`. Číslo počítá kód, protože volné číslo AI táhne ke středu škály.
 3. Nové elo: `clamp(elo + delta, min_elo, max_elo)`.
 4. Konec nastane při `kroky >= max_turns`, nebo při `KONEC`, `kroky >= min_turns` a `elo >= pass_elo` před odpovědí i po ní. Student pod hranicí tak dostane vždy všech `max_turns` kroků. Pak:
    - druhé volání AI napíše shrnutí do `summary` a `feedback`,
    - `score = (elo - min_elo) / (max_elo - min_elo) * 100`, bez zaokrouhlení,
    - `is_passed = elo >= pass_elo`, `is_correct = is_passed`.
-5. Jinak přidá další otázku a vrátí `finished = False`, `is_correct = True`. Verdikt v průběhu není a student elo nevidí. Když AI vrátí `KONEC` a skončit se nesmí, použije se pevná otázka „Můžeš svou myšlenku rozvést víc?“ (`service.py`).
+5. Jinak přidá další otázku a vrátí `finished = False`, `is_correct = True`. Verdikt v průběhu není a student elo nevidí. Když AI vrátí `KONEC` a skončit se nesmí, použije se pevná otázka „Můžete svou myšlenku rozvést víc?“ (`service.py`). Stejně i při prázdné otázce.
 
 `TYPED_ANSWER = True`: `submit_answer` odmítne příliš rychle vložený text (`typed_too_fast`, 400).
 

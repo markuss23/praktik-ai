@@ -70,7 +70,7 @@ async def evaluate_answer(db, course_assessment, cfg, state, answer) -> AnswerOu
     finished = must_end or (step.question is None and can_end and elo >= cfg.pass_elo)
     if not finished:
         # shortcut: nepovolený KONEC -> obecná otázka; lepší by byl retry AI
-        question = step.question or "Můžeš svou myšlenku rozvést víc?"
+        question = step.question or "Můžete svou myšlenku rozvést víc?"
         new_state.turns.append(SocraticDialogAITurn(role="assistant", content=question))
         # Bez verdiktu v průběhu — is_correct nic neznamená
         return AnswerOutcome(state=new_state, is_correct=True, finished=False)

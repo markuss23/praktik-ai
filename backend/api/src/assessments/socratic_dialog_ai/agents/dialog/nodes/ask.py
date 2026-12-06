@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -50,27 +51,36 @@ def ask(state: DialogState):
     }
 
 
+def _clean(line: str) -> str:
+    """Bez markdownu (`**`, `#`) a okrajových mezer — AI výstup občas ozdobí."""
+    return line.replace("*", "").lstrip("#").strip()
+
+
 def _parse(raw: str) -> tuple[int, str | None]:
     """'ÚROVEŇ: <0-3>' + 'OTÁZKA: ...' (může být víceřádková) nebo 'KONEC'.
-    Nečitelná úroveň -> 1 (delta 0); chybí OTÁZKA i KONEC -> celý text je otázka."""
-    level, question, ended = 1, [], False
-    for line in raw.strip().splitlines():
-        upper = line.strip().upper()
+    Nečitelná úroveň -> 1 (delta 0); chybí OTÁZKA i KONEC -> otázka je zbytek
+    textu bez řádku ÚROVEŇ (hodnocení student nesmí vidět)."""
+    level, question, ended, rest = 1, [], False, []
+    for line in map(_clean, raw.strip().splitlines()):
+        upper = line.upper()
         if upper.startswith("ÚROVEŇ:"):
-            value = line.split(":", 1)[1].strip()
-            if value in ("0", "1", "2", "3"):
-                level = int(value)
+            # "2", "2.", "2 (popis)" -> 2; "7" nebo "10" -> nečitelné
+            m = re.match(r"\s*([0-3])(?!\d)", line.split(":", 1)[1])
+            if m:
+                level = int(m.group(1))
         elif upper.startswith("OTÁZKA:"):
             question = [line.split(":", 1)[1].strip()]
-        elif upper == "KONEC":
+        elif upper.rstrip(".!") == "KONEC":
             ended = True
         elif question:
-            question.append(line.strip())
+            question.append(line)
+        else:
+            rest.append(line)
     if question:
         return level, " ".join(q for q in question if q)
     if ended:
         return level, None
-    return level, raw.strip()
+    return level, " ".join(r for r in rest if r)
 
 
 if __name__ == "__main__":
@@ -78,5 +88,10 @@ if __name__ == "__main__":
     assert _parse("ÚROVEŇ: 0\nKONEC") == (0, None)
     assert _parse("ÚROVEŇ: 7\nOTÁZKA: A?") == (1, "A?")
     assert _parse("Jen otázka?") == (1, "Jen otázka?")
+    assert _parse("ÚROVEŇ: 2\nProč?") == (2, "Proč?")
+    assert _parse("ÚROVEŇ: 3\nKONEC.") == (3, None)
+    assert _parse("**ÚROVEŇ:** 3\n**KONEC**") == (3, None)
+    assert _parse("**ÚROVEŇ:** 2.\n**OTÁZKA:** A?") == (2, "A?")
+    assert _parse("ÚROVEŇ: 10\nOTÁZKA: A?") == (1, "A?")
     assert [int(LEVEL_FACTOR[x] * 50) for x in range(4)] == [-50, 0, 25, 50]
     print("ok")

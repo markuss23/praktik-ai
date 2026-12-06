@@ -42,7 +42,7 @@ Router je zapojený s `get_current_user`. Bez přihlášení 401.
 - Více konfigurací na stejném zdroji se zprůměruje. Hodnota uživatele za kompetenci = průměr přes zdroje. Statistika = průměr přes uživatele.
 - `practice` se do vstupu ani výstupu nepočítá. Je jen v historii.
 - `users` zahrnuje i uživatele, kteří mají u kompetence jen `practice`.
-- U `socratic_dialog_ai` je `correct = null` a session se do `answer_accuracy` nezapočítá. Formát hodnotí až na konci.
+- U `socratic_dialog_ai` a `socratic_dialog` je `correct = null` a session se do `answer_accuracy` nezapočítá. Formát hodnotí až na konci.
 - Skóre, průměry, delta a `avg_elapsed_s` jsou zaokrouhlené na 1 desetinné místo.
 - Neexistující `course_id` u `/stats` vrátí prázdný seznam, ne 404.
 - Výstup obsahuje jen kompetence, ke kterým existují data, seřazené podle `code`. Úplný číselník je v [`catalogs`](../catalogs/README.md).

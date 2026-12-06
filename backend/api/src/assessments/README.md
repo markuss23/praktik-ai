@@ -113,9 +113,9 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 - Formát bez implementace ve `FORMATS` = 400 (`get_format`).
 - `ai_budget` na routeru: roli `user` s vyčerpaným denním AI limitem vrací každý ne-GET request 429 (`_check_daily_ai_limit`).
 - `seed.py` vkládá jen chybějící kódy formátů. Změna defaultů v `Settings` se do existující DB nepropíše, je potřeba migrace.
-- U `socratic_dialog_ai` je `is_correct` v průběhu vždy `True`. Hodnotí se až na konci.
+- U `socratic_dialog_ai` a `socratic_dialog` je `is_correct` v průběhu vždy `True`. Hodnotí se až na konci.
 - `awaiting_review` a `completed` zatím nic nenastavuje. Je to rezervované pro formáty s hodnocením člověkem.
-- `submit_answer` ukládá každou odpověď jako řádek `assessment_turn` (role `student`, `content` = odpověď). `payload` obsahuje `question` (view otázky), `is_correct`, `feedback`, `attempts_used` a `elapsed_s` (sekundy od předchozího kroku). Čte to [competences](../competences/README.md). U `socratic_dialog_ai` je `is_correct` vždy `True`, viz výše.
+- `submit_answer` ukládá každou odpověď jako řádek `assessment_turn` (role `student`, `content` = odpověď). `payload` obsahuje `question` (view otázky), `is_correct`, `feedback`, `attempts_used` a `elapsed_s` (sekundy od předchozího kroku). Čte to [competences](../competences/README.md). U `socratic_dialog_ai` a `socratic_dialog` je `is_correct` vždy `True`, viz výše.
 - Před každým zápisem `settings` projde `parse_settings` (`utils.py`) proti `Settings` formátu podle `assessment_type_code`. Chyba = 422. API samo `settings` nevaliduje, jen ověří, že je to objekt.
 
 ## Formáty
@@ -127,6 +127,7 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 | `closed_questions_ai` | [closed_questions_ai](closed_questions_ai/README.md) | `practice`, `assessment`, `course_final` | generování otázek |
 | `open_question_ai` | [open_question_ai](open_question_ai/README.md) | `practice`, `assessment`, `course_final` | generování i hodnocení |
 | `socratic_dialog_ai` | [socratic_dialog_ai](socratic_dialog_ai/README.md) | `practice`, `assessment`, `course_final` | celý rozhovor |
+| `socratic_dialog` | [socratic_dialog](socratic_dialog/README.md) | `practice`, `assessment`, `course_final` | rozhovor, téma zadá lektor |
 
 Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`agents/course_generator/nodes/save_to_db.py`). Ručně založený modul pretest automaticky nedostane (`modules` ani `courses` ho nezakládají). Starším modulům ho doplnila migrace `0025_backfill_dummy_pretests.sql`.
 
@@ -163,7 +164,7 @@ Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`ag
 
 ## Pozor na
 
-- `attempts_used` v historii se čte ze `state`. U `closed_questions` a `pretest` se po každé otázce nuluje, `socratic_dialog_ai` ho nemá, takže tam je 0.
+- `attempts_used` v historii se čte ze `state`. U `closed_questions` a `pretest` se po každé otázce nuluje, `socratic_dialog_ai` a `socratic_dialog` ho nemají, takže tam je 0.
 - `attempts_used` v `assessment_turn.payload` se čte z nového `state`. Po přechodu na další otázku je tam 0, ne počet pokusů na zodpovězenou otázku.
 - `attach_course_assessment` nechytá `IntegrityError`. Druhé připojení stejného formátu na stejný modul a kontext vrátí 500 místo 409.
 - `attach_course_assessment` pustí i kontext `pretest`. Vznikne pretest s `settings = {}`, který nejde spustit (422) ani odpojit (400). Otázky mu jde doplnit přes `update_pretest_content`.

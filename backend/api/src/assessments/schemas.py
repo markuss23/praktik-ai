@@ -9,6 +9,7 @@ from api.src.assessments.closed_questions.schemas import ClosedQuestionsSettings
 from api.src.assessments.closed_questions_ai.schemas import ClosedQuestionsAISettings
 from api.src.assessments.open_question_ai.schemas import OpenQuestionAISettings
 from api.src.assessments.pretest.schemas import PretestSettings
+from api.src.assessments.socratic_dialog.schemas import SocraticDialogSettings
 from api.src.assessments.socratic_dialog_ai.schemas import SocraticDialogAISettings
 
 # Nastavení kteréhokoliv formátu. Za běhu je to obyčejný dict: formát určuje
@@ -21,6 +22,7 @@ _SettingsDoc = (
     | ClosedQuestionsAISettings
     | ClosedQuestionsSettings
     | SocraticDialogAISettings
+    | SocraticDialogSettings
 )
 
 

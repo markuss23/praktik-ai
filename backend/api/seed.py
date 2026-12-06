@@ -24,6 +24,7 @@ from api.models import (
     AiModelPrice,
 )
 from api.src.assessments.open_question_ai.schemas import OpenQuestionAISettings
+from api.src.assessments.socratic_dialog.schemas import SocraticDialogSettings
 from api.src.assessments.socratic_dialog_ai.schemas import SocraticDialogAISettings
 from api.src.assessments.closed_questions_ai.schemas import ClosedQuestionsAISettings
 
@@ -899,6 +900,16 @@ ASSESSMENT_TYPES: list[dict] = [
         ),
         "allowed_contexts": ["practice", "assessment", "course_final"],
         "default_settings": SocraticDialogAISettings().model_dump(),
+    },
+    {
+        "code": "socratic_dialog",
+        "name": "Sokratovský dialog",
+        "description": (
+            "Lektor zadá téma a první otázku, AI pak vede se studentem rozhovor "
+            "o 3–5 krocích nad výukovým obsahem. Jen se ptá; na konci shrne průběh."
+        ),
+        "allowed_contexts": ["practice", "assessment", "course_final"],
+        "default_settings": SocraticDialogSettings().model_dump(),
     },
     {
         "code": "pretest",

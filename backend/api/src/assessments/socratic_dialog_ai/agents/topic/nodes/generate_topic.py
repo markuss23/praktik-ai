@@ -32,14 +32,16 @@ def generate_topic(state: TopicState):
 def _parse(raw: str) -> tuple[str, str]:
     """Vytáhne z odpovědi řádky 'TÉMA: ...' a 'OTÁZKA: ...' (otázka může být víceřádková)."""
     topic, question = "", []
+    # Bez markdownu (`**`, `#`) — AI výstup občas ozdobí
     for line in raw.strip().splitlines():
+        line = line.replace("*", "").lstrip("#").strip()
         upper = line.upper()
         if upper.startswith("TÉMA:"):
             topic = line.split(":", 1)[1].strip()
         elif upper.startswith("OTÁZKA:"):
             question = [line.split(":", 1)[1].strip()]
         elif question:
-            question.append(line.strip())
+            question.append(line)
     return topic, " ".join(q for q in question if q)
 
 
@@ -50,4 +52,5 @@ if __name__ == "__main__":
     )
     assert _parse("téma: A\notázka: B") == ("A", "B")
     assert _parse("jen text") == ("", "")
+    assert _parse("**TÉMA:** A\n**OTÁZKA:** B") == ("A", "B")
     print("ok")

@@ -163,7 +163,7 @@ def _turn_stats(
 ) -> dict[int, tuple[int, int | None, float | None]]:
     """session_id -> (počet odpovědí, správných, průměrný čas na odpověď v s).
 
-    Socratic dialog hodnotí až na konci (is_correct je v průběhu vždy True),
+    Socratic dialog (oba formáty) hodnotí až na konci (is_correct je v průběhu vždy True),
     proto u něj `správných` = None.
     """
     if not session_ids:
@@ -183,7 +183,7 @@ def _turn_stats(
         .group_by(at.session_id, CA.assessment_type_code)
     )
     return {
-        sid: (n, None if code == "socratic_dialog_ai" else ok, avg)
+        sid: (n, None if code in ("socratic_dialog_ai", "socratic_dialog") else ok, avg)
         for sid, code, n, ok, avg in db.execute(stm)
     }
 
