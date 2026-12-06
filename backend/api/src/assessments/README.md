@@ -124,6 +124,7 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 | --- | --- | --- | --- |
 | `pretest` | [pretest](pretest/README.md) | `pretest` | hodnocení otevřené otázky |
 | `closed_questions` | [closed_questions](closed_questions/README.md) | `practice`, `assessment`, `course_final` | ne |
+| `matching` | [matching](matching/README.md) | `practice`, `assessment`, `course_final` | ne |
 | `closed_questions_ai` | [closed_questions_ai](closed_questions_ai/README.md) | `practice`, `assessment`, `course_final` | generování otázek |
 | `open_question_ai` | [open_question_ai](open_question_ai/README.md) | `practice`, `assessment`, `course_final` | generování i hodnocení |
 | `socratic_dialog_ai` | [socratic_dialog_ai](socratic_dialog_ai/README.md) | `practice`, `assessment`, `course_final` | celý rozhovor |

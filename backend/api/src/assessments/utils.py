@@ -13,6 +13,7 @@ from api.enums import AssessmentContext, AssessmentSessionStatus
 from api.src.common.utils import assert_course_editable, get_or_404
 from api.src.assessments import closed_questions
 from api.src.assessments import closed_questions_ai
+from api.src.assessments import matching
 from api.src.assessments import open_question_ai
 from api.src.assessments import pretest
 from api.src.assessments import socratic_dialog
@@ -33,6 +34,7 @@ AS = models.AssessmentSession
 FORMATS: dict[str, ModuleType] = {
     "closed_questions": closed_questions,
     "closed_questions_ai": closed_questions_ai,
+    "matching": matching,
     "open_question_ai": open_question_ai,
     "pretest": pretest,
     "socratic_dialog": socratic_dialog,
