@@ -223,7 +223,15 @@ class Auth:
             if resolved_role is not None:
                 user.role = resolved_role
                 user.last_synced_at = now
-        db.commit()
+            try:
+                db.commit()
+            except IntegrityError as e:
+                # Nový e-mail z Keycloaku už má jiný řádek (uq_user_email)
+                db.rollback()
+                log.warning("Login sub=%s: e-mail %s patří jinému účtu", sub, email)
+                raise HTTPException(
+                    status_code=409, detail="E-mail už patří jinému účtu"
+                ) from e
         db.refresh(user)
         return user
 

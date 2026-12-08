@@ -68,7 +68,7 @@ sequenceDiagram
     end
 ```
 
-- Při loginu (`sync_user_from_token`) se role přepíše vždy. Přepíše se i `email`. `display_name` jen když je prázdné.
+- Při loginu (`sync_user_from_token`) se role přepíše, pokud ji Admin API vrátí. Přepíše se i `email`, kolize s jiným účtem = 409. `display_name` jen když je prázdné.
 - Při běžném requestu (`get_current_user`) se role obnoví nejdřív po 5 minutách (`_ROLE_SYNC_TTL`). Email se tu neaktualizuje.
 - Když Admin API selže, `_fetch_roles_from_admin_api` vrátí `None`. Existující uživatel si nechá roli z DB a `last_synced_at` se nezmění, takže se role zkusí načíst hned při dalším requestu. Nový uživatel se založí jako `user` s `last_synced_at = NULL`.
 - Když uživatel v DB není, založí se při prvním requestu i bez `/auth/sync`.
@@ -116,6 +116,6 @@ sequenceDiagram
 - Při výpadku Admin API se každý request uživatele s prošlým `last_synced_at` pokusí o Admin API znovu (žádný backoff).
 - Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou a noví uživatelé zůstanou `user` (viz výše).
 - Změna role v Keycloaku se projeví až po loginu nebo do 5 minut.
-- `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize v `_create_user` (409) nebo na `uq_user_email` (400) ale login shodí.
-- Přepis `email` při loginu může narazit na `uq_user_email` (jiný řádek se stejným e-mailem). Globální handler vrátí 400.
+- `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize e-mailu v `_create_user` nebo při přepisu `email` (obojí 409) ale login shodí.
+- Přepis `email` při loginu může narazit na `uq_user_email` (jiný řádek se stejným e-mailem). Login pak vrátí 409 „E-mail už patří jinému účtu“, dokud se kolize nevyřeší ručně v DB.
 - `ai_budget` kontroluje limit před requestem. Jeden velký request limit přetáhne.
