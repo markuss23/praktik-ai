@@ -13,10 +13,10 @@ class GeneratedQuestion:
 class OpenQuestionAIGenerator:
     """Service pro generování personalizované procvičovací otázky pomocí LangGraph."""
 
-    def __init__(self, db: Session, module_id: int, user_id: int):
+    def __init__(self, db: Session, course_id: int, module_id: int | None):
         self.db = db
+        self.course_id = course_id
         self.module_id = module_id
-        self.user_id = user_id
 
     async def generate(self) -> GeneratedQuestion:
         app = create_graph()
@@ -24,8 +24,8 @@ class OpenQuestionAIGenerator:
         result = await app.ainvoke(
             {
                 "db": self.db,
+                "course_id": self.course_id,
                 "module_id": self.module_id,
-                "user_id": self.user_id,
             }
         )
 

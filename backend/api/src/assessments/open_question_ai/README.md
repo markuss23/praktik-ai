@@ -34,15 +34,15 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 
 **`initial_state`**: spustí generátor (`agents/generator/`):
 
-1. `load_context` načte aktivní modul podle `module_id` a vezme obsah jeho **prvního** aktivního learn blocku. Relace `Module.learn_blocks` nemá `order_by`, takže „první“ určuje DB.
+1. `load_context` načte text všech aktivních learn blocků modulu (`## <titulek>` + obsah, řazeno podle `module_id`, `learn_id`). U `course_final` (`module_id` je `NULL`) vezme všechny aktivní moduly kurzu. Dotaz je v `agents/context.py` (`load_learn_content`).
 2. `generate_question` zavolá LLM. Celá textová odpověď je otázka.
-3. Chybějící modul, žádný aktivní learn block nebo otázka mimo 1–255 znaků = `ValueError` (i `ValidationError` ze `OpenQuestionAIState`). Controller vrátí 502.
+3. Žádný aktivní learn block (i neaktivní modul) nebo otázka mimo 1–255 znaků = `ValueError` (i `ValidationError` ze `OpenQuestionAIState`). Controller vrátí 502.
 
 **`view`**: vrátí `question`.
 
 **`evaluate_answer`**: spustí evaluátor (`agents/evaluator/`):
 
-1. `load_context` načte učební text stejně jako generátor. Načítá ho znovu, takže při neurčeném pořadí může vzít jiný learn block než generátor.
+1. `load_context` načte učební text stejně jako generátor (znovu z DB, takže vidí aktuální obsah).
 2. `evaluate_answer` pošle LLM text, otázku a odpověď. LLM vrátí:
 
    ```text
@@ -64,7 +64,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 
 V `seed.py` povolené `practice`, `assessment`, `course_final`.
 
-Pozor: generátor i evaluátor potřebují `module_id`. U `course_final` je `module_id` prázdné, modul se nenajde a start session vždy skončí 502.
+U `course_final` jde do promptu text všech aktivních modulů kurzu. U velkého kurzu může přetéct kontext modelu.
 
 ## Prompty
 

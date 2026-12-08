@@ -15,8 +15,9 @@ Otevřená otázka ověří porozumění lépe než výběr z možností. Musí�
 
 - **Procvičování** v modulu. Hodí se k tréninku po přečtení studijního textu.
 - **Test modulu.** Ověří, že modul zvládáš.
+- **Závěrečný test kurzu.** Otázka se tvoří ze studijního textu všech modulů kurzu.
 
-Otázka se vždy tvoří ze studijního textu jednoho modulu. Pro závěrečný test celého kurzu se proto nehodí.
+V procvičování a testu modulu se otázka tvoří ze studijního textu daného modulu.
 
 ## Jak to funguje
 

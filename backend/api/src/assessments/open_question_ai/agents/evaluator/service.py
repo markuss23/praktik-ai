@@ -17,12 +17,14 @@ class OpenQuestionAIEvaluator:
     def __init__(
         self,
         db: Session,
-        module_id: int,
+        course_id: int,
+        module_id: int | None,
         answer: str,
         question: str,
         ai_style: str = "",
     ):
         self.db = db
+        self.course_id = course_id
         self.module_id = module_id
         self.answer = answer
         self.question = question
@@ -34,6 +36,7 @@ class OpenQuestionAIEvaluator:
         result = await app.ainvoke(
             {
                 "db": self.db,
+                "course_id": self.course_id,
                 "module_id": self.module_id,
                 "answer": self.answer,
                 "question": self.question,
