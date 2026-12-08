@@ -16,7 +16,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 | `last_synced_at` | Kdy se role naposledy načetla z Keycloaku. |
 | Admin API | Keycloak Admin REST API. Odtud se čtou role (`_fetch_roles_from_admin_api`), ne z JWT. |
 | `CurrentUser` | FastAPI dependency `auth.get_current_user`. Vrací `User` z DB. |
-| `OptionalUser` | Jako `CurrentUser`, ale při jakékoli `HTTPException` (chybí token, neplatný token, deaktivovaný účet, chyba Keycloaku) vrátí `None`. Pro veřejné endpointy. |
+| `OptionalUser` | Jako `CurrentUser`, ale bez tokenu nebo s neplatným tokenem (401) vrátí `None`. Výpadek Keycloaku (503) a deaktivovaný účet (403) propustí dál. Pro veřejné endpointy. |
 | `require_role(min)` | Pustí roli `min` a vyšší, jinak 403. Pořadí `user` < `lector` < `guarantor` < `superadmin` (`ROLE_HIERARCHY`). |
 | `ai_budget` | Dependency na routerech `agents` a `assessments`. Počítá AI tokeny a hlídá denní limit. |
 | `optional_ai_budget` | Totéž pro veřejný wiki chat. Přihlášenému počítá tokeny i limit, anonymní volání zapíše s `user_id = NULL` a HMAC IP (`ip_hash`) a pustí nejvýš `WIKI__ANON_QUESTION_LIMIT` dotazů za `WIKI__ANON_WINDOW_HOURS` z jedné IP na stejný endpoint (jinak 429). |
@@ -29,7 +29,7 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 
 | Metoda | Cesta | `operation_id` | Kdo | Co dělá |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/token` | `auth_token` | kdokoli | Login jménem a heslem (form), vrací token Keycloaku. Bez platných údajů 401. |
+| POST | `/auth/token` | `auth_token` | kdokoli | Login jménem a heslem (form), vrací token Keycloaku. Bez platných údajů 401, nedostupný Keycloak 503. |
 | POST | `/auth/sync` | `sync_user` | kdokoli s tokenem | Po PKCE loginu založí / aktualizuje uživatele v DB. Selhání `userinfo` = 401. |
 | GET | `/auth/me` | `get_current_user` | přihlášený | Vrátí přihlášeného uživatele (`UserResponse`). |
 | GET | `/auth/profile/ai-style` | `get_profile_ai_style` | přihlášený | AI styl jako `{kód osy: kód nastavení}`. |
@@ -39,7 +39,7 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 | PUT | `/auth/profile/notifications` | `update_notification_preferences` | přihlášený | Zapne nebo vypne notifikace. Povinné a pro roli nerelevantní se ignorují. |
 | GET | `/auth/profile/notifications/history` | `get_email_history` | přihlášený | Stránkovaná historie odeslaných e-mailů, nejnovější první. |
 
-Endpointy s `CurrentUser` vracejí 401 bez tokenu nebo s neaktivním tokenem, 500 při chybě Keycloaku a 403 u deaktivovaného účtu.
+Endpointy s `CurrentUser` vracejí 401 bez tokenu nebo s neplatným či neaktivním tokenem, 503 při nedostupném Keycloaku (i když se klient nepovedlo inicializovat při startu) a 403 u deaktivovaného účtu.
 
 ## Tok
 
@@ -91,7 +91,7 @@ sequenceDiagram
 ## Pravidla
 
 - Role se nikdy nečte z JWT. Token slouží jen k identitě (`sub`).
-- Neaktivní uživatel (`is_active = False`) dostane 403 na každém endpointu s `CurrentUser` (`get_current_user`). Na veřejných endpointech s `OptionalUser` se chová jako anonym.
+- Neaktivní uživatel (`is_active = False`) dostane 403 na každém endpointu s `CurrentUser` (`get_current_user`). Na veřejných endpointech s `OptionalUser` dostane také 403, pokud pošle token.
 - `display_name` profilu: 1–255 znaků (`ProfileNameUpdate`), jinak 422.
 - AI styl profilu: vstup i výstup je `{kód osy: kód nastavení}`. Validace a uložení v [`users/controllers.py`](../users/README.md), chyba = 400.
 - Notifikace: výpis obsahuje jen události, jejichž `roles` obsahuje roli uživatele (`list_preferences`). Povinná notifikace (`locked_for`) je vždy `enabled = True`, `mandatory = True`.
@@ -116,8 +116,6 @@ sequenceDiagram
 - Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou (viz výše).
 - Změna role v Keycloaku se projeví až po loginu nebo do 5 minut.
 - `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize v `_create_user` (409) nebo na `uq_user_email` (400) ale login shodí.
-- Nedostupný Keycloak vrací 500, ne 503. Když se `KeycloakOpenID` nepovede inicializovat, `keycloak_openid` je `None` a každý request spadne na 500.
-- `OptionalUser` spolkne i 500 z Keycloaku a 403 deaktivovaného účtu. Přihlášený se pak na wiki chatu počítá do anonymního limitu.
 - `sync_user_from_token` nekontroluje `is_active`. Login projde, 403 přijde až na dalším requestu.
 - Přepis `email` při loginu může narazit na `uq_user_email` (jiný řádek se stejným e-mailem). Globální handler vrátí 400.
 - `ai_budget` kontroluje limit před requestem. Jeden velký request limit přetáhne.

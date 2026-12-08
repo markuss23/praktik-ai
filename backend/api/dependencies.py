@@ -86,6 +86,10 @@ def _fetch_roles_from_admin_api(user_sub: str) -> UserRole:
         return UserRole.user
 
 
+def _keycloak_unavailable() -> HTTPException:
+    return HTTPException(status_code=503, detail="Keycloak není dostupný")
+
+
 class Auth:
     def __init__(self):
         try:
@@ -99,9 +103,15 @@ class Auth:
             log.warning("Nepodařilo se inicializovat Keycloak", exc_info=True)
             self.keycloak_openid = None
 
+    def _client(self) -> KeycloakOpenID:
+        """Keycloak klient, nebo 503, když se při startu nepodařilo inicializovat."""
+        if self.keycloak_openid is None:
+            raise _keycloak_unavailable()
+        return self.keycloak_openid
+
     def get_token(self, username: str, password: str) -> dict:
         try:
-            token: dict = self.keycloak_openid.token(
+            token: dict = self._client().token(
                 username=username, password=password, grant_type="password"
             )
             return token
@@ -111,6 +121,8 @@ class Auth:
                 detail="Neplatné přihlašovací údaje",
                 headers={"WWW-Authenticate": "Bearer"},
             ) from e
+        except KeycloakConnectionError as e:
+            raise _keycloak_unavailable() from e
 
     def get_current_user(
         self,
@@ -130,23 +142,21 @@ class Auth:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        invalid_token = HTTPException(
+            status_code=401,
+            detail="Token je neplatný nebo expiroval",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+        kc = self._client()
         try:
-            token_info: dict = self.keycloak_openid.introspect(token)
+            token_info: dict = kc.introspect(token)
             if not token_info.get("active", False):
-                raise HTTPException(
-                    status_code=401,
-                    detail="Token je neplatný nebo expiroval",
-                    headers={"WWW-Authenticate": "Bearer"},
-                )
-
-            user_info: dict = self.keycloak_openid.userinfo(token)
-
-        except (KeycloakAuthenticationError, KeycloakConnectionError) as e:
-            raise HTTPException(
-                status_code=500,
-                detail="Autentizace selhala nebo Keycloak není dostupný",
-                headers={"WWW-Authenticate": "Bearer"},
-            ) from e
+                raise invalid_token
+            user_info: dict = kc.userinfo(token)
+        except KeycloakAuthenticationError as e:
+            raise invalid_token from e
+        except KeycloakConnectionError as e:
+            raise _keycloak_unavailable() from e
 
         sub: str = user_info["sub"]
 
@@ -189,7 +199,7 @@ class Auth:
         Roles are fetched from Keycloak Admin REST API.
         """
         try:
-            user_info: dict = self.keycloak_openid.userinfo(token_str)
+            user_info: dict = self._client().userinfo(token_str)
         except (KeycloakAuthenticationError, KeycloakConnectionError):
             return None
 
@@ -273,13 +283,19 @@ def get_optional_user(
     token: Annotated[str | None, Depends(oauth2_bearer)],
     db: Annotated[Session, Depends(get_sql)],
 ) -> User | None:
-    """Přihlášený uživatel pro veřejné endpointy; None bez tokenu nebo s neplatným tokenem."""
+    """Přihlášený uživatel pro veřejné endpointy; None bez tokenu nebo s neplatným tokenem.
+
+    Výpadek Keycloaku (503) a deaktivovaný účet (403) se propagují, aby se
+    přihlášený nepočítal jako anonym.
+    """
     if not token:
         return None
     try:
         return auth.get_current_user(token, db)
-    except HTTPException:
-        return None
+    except HTTPException as e:
+        if e.status_code == 401:
+            return None
+        raise
 
 
 OptionalUser = Annotated[User | None, Depends(get_optional_user)]
