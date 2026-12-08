@@ -87,5 +87,5 @@ stateDiagram-v2
 
 ## Pozor na
 
-- Superadmin, který není vlastník kurzu, nemůže odpovědět ani označit vyřešené.
+- Odpovědět a označit vyřešené smí jen autor kurzu, ani superadmin ne, **záměrně**. Odpověď je reakce autora na garanta a v datech není, kdo odpověděl.
 - Feedback není ticket. Obecné stížnosti ke kurzu řeší [`tickets`](../tickets/README.md) (`TicketType.course_feedback`).

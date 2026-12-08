@@ -3,7 +3,6 @@ import logging
 import re
 from html.parser import HTMLParser
 
-from langchain_core.documents.base import Document
 from sqlalchemy import text
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -62,30 +61,14 @@ def html_to_text(html: str) -> str:
 
 
 def generate_embeddings_node(state: AgentState) -> AgentState:
+    """Přegeneruje chunky kurzu: nejdřív spočítá všechny embeddingy, pak je upsertne
+    a až nakonec smaže staré chunky, které v nové sadě nejsou.
+
+    Selhání OpenAI nic nezmění. Selhání při zápisu nechá staré i nové chunky vedle
+    sebe do dalšího běhu, kurz ale nikdy nezůstane bez embeddingů.
+    """
     learn_blocks: list[LearnBlockData] = state.get("learn_blocks", [])
-
-    # Staré kusy kurzu pryč — jinak by zůstaly kusy smazaných a zkrácených bloků
-    # ponytail: mazání a vkládání nejsou v jedné transakci; když generování spadne,
-    # kurz zůstane bez embeddingů do dalšího spuštění
-    db = state["db"]
-    deleted = db.execute(
-        text(
-            "DELETE FROM langchain_pg_embedding e USING langchain_pg_collection c "
-            "WHERE e.collection_id = c.uuid AND c.name = :collection "
-            "AND e.cmetadata->>'course_id' = :course_id"
-        ),
-        {"collection": COLLECTION_NAME, "course_id": str(state["course_id"])},
-    ).rowcount
-    db.commit()
-    logger.info(f"Smazáno {deleted} starých chunků kurzu {state['course_id']}")
-
-    if not learn_blocks:
-        logger.warning("Žádné learn blocky k zpracování")
-        return state
-
-    logger.info(f"Generuji embeddingy pro {len(learn_blocks)} learn blocků...")
-
-    vector_store = get_vector_store()
+    course_id = state["course_id"]
 
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=1500,  # ~300–400 tokenů — celý odstavec i s okolím, ne vytržená věta
@@ -93,32 +76,48 @@ def generate_embeddings_node(state: AgentState) -> AgentState:
         add_start_index=True,  # track index in original document
     )
 
+    texts: list[str] = []
+    metadatas: list[dict] = []
+    ids: list[str] = []
     for learn_block in learn_blocks:
-        logger.info(f"  • Learn block {learn_block.learn_id}: generuji embedding")
-
-        texts: list[str] = text_splitter.split_text(html_to_text(learn_block.content))
-
-        # Chunk vytržený z bloku neví, o čem je — cesta kurz > modul > blok mu dá kontext
-        # pro vyhledávání i pro mentora (může odkázat „viz blok X“)
-        documents: list[Document] = [
-            Document(
-                page_content=f"{learn_block.breadcrumb}\n{text}",
-                metadata={
+        chunks = text_splitter.split_text(html_to_text(learn_block.content))
+        logger.info(f"  • Learn block {learn_block.learn_id}: {len(chunks)} chunků")
+        for idx, chunk in enumerate(chunks):
+            # Chunk vytržený z bloku neví, o čem je — cesta kurz > modul > blok mu dá kontext
+            # pro vyhledávání i pro mentora (může odkázat „viz blok X“)
+            texts.append(f"{learn_block.breadcrumb}\n{chunk}")
+            metadatas.append(
+                {
                     "learn_block_id": learn_block.learn_id,
                     "learn_block_title": learn_block.title,
                     "module_id": learn_block.module_id,
-                    "course_id": state["course_id"],
+                    "course_id": course_id,
                     "chunk_index": idx,
-                },
+                }
             )
-            for idx, text in enumerate(texts)
-        ]
+            ids.append(f"{learn_block.learn_id}_{idx}")
 
-        logger.info(f"    → {len(documents)} chunků")
+    if texts:
+        vector_store = get_vector_store()
+        logger.info(f"Generuji embeddingy pro {len(texts)} chunků...")
+        embeddings = vector_store.embeddings.embed_documents(texts)
+        # Stejná id = upsert (PGVector ON CONFLICT DO UPDATE)
+        vector_store.add_embeddings(texts, embeddings, metadatas=metadatas, ids=ids)
+    else:
+        logger.warning("Žádné learn blocky k zpracování")
 
-        vector_store.add_documents(
-            documents,
-            ids=[f"{learn_block.learn_id}_{idx}" for idx in range(len(documents))],
-        )
+    # Chunky smazaných a zkrácených bloků pryč — až po úspěšném zápisu nových
+    db = state["db"]
+    deleted = db.execute(
+        text(
+            "DELETE FROM langchain_pg_embedding e USING langchain_pg_collection c "
+            "WHERE e.collection_id = c.uuid AND c.name = :collection "
+            "AND e.cmetadata->>'course_id' = :course_id "
+            "AND NOT (e.id = ANY(CAST(:ids AS varchar[])))"
+        ),
+        {"collection": COLLECTION_NAME, "course_id": str(course_id), "ids": ids},
+    ).rowcount
+    db.commit()
+    logger.info(f"Smazáno {deleted} starých chunků kurzu {course_id}")
 
     return state
