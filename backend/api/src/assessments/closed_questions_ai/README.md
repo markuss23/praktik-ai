@@ -48,7 +48,7 @@ State nemá pole `ai_style`. `use_profile_style` při startu session proto nemá
 1. `load_context` načte aktivní learn blocky aktivních modulů (řazení `module_id`, `learn_id`). Při nastaveném `module_id` jen z modulu, u `course_final` ze všech modulů kurzu.
 2. `generate_questions` zavolá LLM se structured outputem (`GeneratedQuestions`).
    - Vezme nejvýš `question_count` otázek.
-   - Nevalidní otázky (např. `correct_index` mimo `options`, méně než 2 nebo víc než 6 možností) přeskočí s varováním.
+   - Nevalidní otázky (např. `correct_index` mimo `options`, méně než 2 nebo víc než 6 možností, prázdná nebo opakující se možnost) přeskočí s varováním.
    - Možnosti zamíchá, protože LLM dává správnou odpověď často na stejnou pozici.
 3. Žádný aktivní learn block nebo žádná validní otázka = `ValueError`. Controller vrátí 502 a session nezaloží.
 

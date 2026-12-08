@@ -30,7 +30,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 
 | Pole | Default | Význam |
 | --- | --- | --- |
-| `closed` | povinné | Přesně 2 položky `ClosedQuestionItem` (`CLOSED_COUNT`). Každá 2–6 možností, `correct_index` uvnitř `options`. Možnosti se nesmí opakovat. |
+| `closed` | povinné | Přesně 2 položky `ClosedQuestionItem` (`CLOSED_COUNT`). Každá 2–6 možností, `correct_index` uvnitř `options`. Možnosti se ořežou, nesmí být prázdné ani se opakovat (validátor v `ClosedQuestionItem`). |
 | `open.question` | povinné | Text otevřené otázky. |
 | `open.example_answer` | povinné | Vzorová odpověď pro AI hodnocení. |
 | `open.keywords` | povinné | Klíčové body dobré odpovědi, aspoň 1. Nesmí se opakovat. |

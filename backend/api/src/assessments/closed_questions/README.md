@@ -28,7 +28,7 @@ Jedna otázka (`ClosedQuestionItem`):
 {"question": "Kolik je 2 + 2?", "options": ["3", "4", "5"], "correct_index": 1}
 ```
 
-- `question` nesmí být prázdný. `options` má 2–6 položek.
+- `question` nesmí být prázdný. `options` má 2–6 položek. Možnosti se při validaci ořežou (`strip`), nesmí být prázdné ani se opakovat (422). Platí to pro všechny formáty s `ClosedQuestionItem` (`pretest`, `closed_questions_ai`).
 - `correct_index` musí ukazovat do `options`, jinak validace selže (422).
 - `extra="forbid"`. Neznámé pole = 422.
 - Celá ukázka je v `example.json`.
@@ -72,7 +72,3 @@ Otázky se do state nekopírují. Čtou se ze `settings`.
 
 Backend testy nemá. E2E pokrytí: `qa/e2e/lector/TS-LEC-024_Pretest_procvicovani_a_testy.spec.ts` (lektor zadá otázky), `qa/e2e/user/TS-USR-019_Procvicovani_v_modulu.spec.ts` a `qa/e2e/user/TS-USR-020_Test_modulu.spec.ts` (student).
 
-## Pozor na
-
-- Ořezává se jen odpověď, ne text možnosti. Možnost s mezerou na začátku nebo konci nejde trefit.
-- Opakující se texty možností schéma nezakazuje (na rozdíl od `pretest`). Porovnání podle textu je pak nejednoznačné.
