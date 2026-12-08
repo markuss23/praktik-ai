@@ -60,7 +60,7 @@ def html_to_text(html: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def generate_embeddings_node(state: AgentState) -> AgentState:
+def generate_embeddings_node(state: AgentState) -> dict:
     """Přegeneruje chunky kurzu: nejdřív spočítá všechny embeddingy, pak je upsertne
     a až nakonec smaže staré chunky, které v nové sadě nejsou.
 
@@ -120,4 +120,4 @@ def generate_embeddings_node(state: AgentState) -> AgentState:
     db.commit()
     logger.info(f"Smazáno {deleted} starých chunků kurzu {course_id}")
 
-    return state
+    return {"blocks_processed": len(learn_blocks), "chunks_created": len(texts)}

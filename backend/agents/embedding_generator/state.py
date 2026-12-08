@@ -1,6 +1,6 @@
 """State pro embedding generator agenta."""
 
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -24,3 +24,7 @@ class AgentState(TypedDict):
     db: Session
 
     learn_blocks: list[LearnBlockData]
+
+    # Výsledek generate_embeddings
+    blocks_processed: NotRequired[int]
+    chunks_created: NotRequired[int]
