@@ -61,7 +61,7 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 | POST | `/agents/wiki-chat` | `wiki_chat` | kdokoli | Chat nad projektovou wiki. |
 | POST | `/agents/wiki-sync` | `wiki_sync` | `superadmin` | Ručně stáhne a znovu zaindexuje wiki. |
 
-`/agents/active-course-generations` a `/agents/active-image-generations` slouží frontendu k obnovení pollingu po refreshi. Superadmin vidí všechna běžící generování, ostatní jen u svých kurzů.
+`/agents/active-course-generations` a `/agents/active-image-generations` slouží frontendu k obnovení pollingu po refreshi. Superadmin vidí všechna běžící generování, ostatní jen u svých kurzů. Generování smazaného kurzu nebo modulu (i modulu ve smazaném kurzu) se nevypíše, task ale doběhne.
 
 ## Tok
 
@@ -137,4 +137,3 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 - Wiki chat je veřejný. Přihlášenému se tokeny připíšou a platí mu denní limit jako u `ai_budget`. Anonymní volání se zapíše s `user_id = NULL` a `ip_hash`. Denní limit tokenů se na něj nevztahuje, jen limit počtu dotazů na `ip_hash` v okně `wiki.anon_window_hours`.
 - Podcast se po úpravě obsahu modulu sám nepřegeneruje. Hlas se do `ai_usage` zapíše jedním řádkem za celý podcast, jen když se povedou všechny repliky. Spálené tokeny nepovedeného běhu se nezapíšou. `/agents/active-*-generations` podcast nevrací.
 - Embeddingy a wiki sync běží v requestu. U velkého kurzu může request trvat dlouho.
-- `list_active_course_generations` a `list_active_image_generations` načítají kurz přes `db.get`, tedy i soft-smazaný kurz.

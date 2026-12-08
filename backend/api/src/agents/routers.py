@@ -212,7 +212,7 @@ async def list_active_course_generations(
     for key in candidates:
         course_id = int(key.partition(":")[2])
         course = db.get(models.Course, course_id)
-        if course is None:
+        if course is None or not course.is_active:
             continue
         if is_super or course.owner_id == user.user_id:
             visible.append(course_id)
@@ -638,7 +638,12 @@ async def list_active_image_generations(
         entity_id = int(raw_id)
         model = models.Course if kind == "course" else models.Module
         entity = db.get(model, entity_id)
-        if entity is None:
+        # Smazaný kurz / modul (nebo modul ve smazaném kurzu) se nevypisuje
+        if (
+            entity is None
+            or not entity.is_active
+            or (kind == "module" and not entity.course.is_active)
+        ):
             continue
         if is_super or entity.get_owner_id() == user.user_id:
             visible.append(ActiveImageGeneration(kind=kind, entity_id=entity_id))
