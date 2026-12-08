@@ -61,5 +61,5 @@ Oba endpointy berou volitelné `date_from` a `date_to`.
 
 ## Pozor na
 
-- Číslo v cestě se nahradí za `{id}` jen jako celý segment (`/\d+`). Segment typu `abc123` zůstane beze změny.
+- Nahradí se každé `/` následované číslicemi (`/\d+`), i když segment pokračuje dál: `/123abc` se změní na `/{id}abc`. Segment, který číslem nezačíná (`abc123`), zůstane beze změny.
 - Volání mimo request (scheduler, background bez zděděného `usage_context`) má `user_id` i `endpoint` `NULL`. V `/me` se nikomu nezobrazí.

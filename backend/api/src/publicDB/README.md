@@ -159,7 +159,7 @@ Modely jsou v `api/models.py` (`PubResource*`, `PubCollection*`), routery se reg
 ## Pozor na
 
 - `GET /resources` nemá filtr podle autora. „Moje sbírka“ na frontendu stáhne vše viditelné a filtruje podle `author_id` na klientovi.
-- `approved` materiál s `allow_forks` autor nikdy nesmaže. `allow_forks` po schválení nejde změnit, úprava jde jen v `draft` a `rejected`.
+- `approved` materiál s `allow_forks` nikdo nesmaže, ani superadmin (kontrola je před kontrolou vlastnictví). `allow_forks` po schválení nejde změnit, úprava jde jen v `draft` a `rejected`.
 - Čtení hodnocení a recenzí nekontroluje viditelnost materiálu. `include_inactive` u `/ratings` a `/reviews` funguje pro každého přihlášeného.
 - Garant může recenzovat a komentovat i vlastní materiál. Kontrola autora chybí.
 - `add_resource_to_collection` vrací položky sbírky bez filtru viditelnosti.

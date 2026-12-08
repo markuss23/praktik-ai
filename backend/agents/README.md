@@ -136,10 +136,9 @@ flowchart TD
 ## Pozor na
 
 - Prompty mentora jsou v `.md` souborech. Úprava `prompt` u `mentor_*` v adminu nic nezmění, mění se jen model.
-- `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_*`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`).
-- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text`.
+- `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_answer`, `mentor_reranker`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`). U `mentor_router` chybu zachytí fallback `needs_retrieval=True`.
+- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text` (včetně popisu obrázků přes MarkItDown s `gpt-4o`).
 - Hlas podcastu jde přes Realtime API (WebSocket, balík `websockets`), ne přes Speech API: `gpt-4o-mini-tts` a `tts-1*` končí 6. 1. 2027. Každá replika = jedno spojení (hlas nejde v session měnit), PCM16 24 kHz se složí do WAV. Tokeny zapíše `record_usage` (`base/usage.py`). Realtime model je konverzační, prompt ho drží u doslovného čtení, ale přepis v `podcast_transcript` je scénář, ne to, co opravdu řekl.
-- `enrich_modules` volá LLM v `ThreadPoolExecutor`. Ten `ContextVar` nepřenáší, takže tyto tokeny se zapíšou s `user_id = NULL`.
 - `embedding_generator` jde jen pro kurz ve stavu `approved`. Nejdřív smaže staré chunky kurzu, pak vkládá nové. Není to jedna transakce.
-- Wiki indexace staré chunky nemaže. ID je `<název stránky>_<index>`, takže zkrácená nebo smazaná stránka nechá v indexu staré chunky.
+- Wiki indexace smaže celou kolekci `wiki_embeddings` a vytvoří ji znovu (ID `<file_path>:<index>`). Není to atomické: pád uprostřed nechá index částečný.
 - `course_generator/__main__.py` je nefunkční pozůstatek. Volá graf bez `course_id` a `db`.

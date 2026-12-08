@@ -90,6 +90,6 @@ stateDiagram-v2
 - Garant může psát feedback i k vlastnímu kurzu. Kontrola „autor ≠ vlastník“ chybí.
 - Čtení nekontroluje vztah ke kurzu. Každý lektor vidí feedback ke všem kurzům.
 - Seznam nefiltruje `Module.is_active`. Feedback ke smazanému modulu se pořád zobrazuje.
-- `content_type` a `content_ref` nemají limit délky ve schématu. Delší hodnota spadne až v DB (500).
+- `content_type` a `content_ref` nemají limit délky ve schématu (DB `String(20)` / `String(100)`). Delší hodnota spadne až v DB (500).
 - Větev `else` v `delete_feedback` je nedosažitelná, router pouští jen `guarantor` a výš.
 - Feedback není ticket. Obecné stížnosti ke kurzu řeší [`tickets`](../tickets/README.md) (`TicketType.course_feedback`).

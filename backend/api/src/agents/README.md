@@ -133,8 +133,8 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 
 ## Pozor na
 
-- Background task žije v procesu. Když worker spadne, řádek zůstane `running` až 3 minuty a kurz zůstane v `draft`. Pak jde spustit znovu.
-- Wiki chat je veřejný. Přihlášenému se tokeny připíšou a platí mu denní limit jako u `ai_budget`. Anonymní volání se zapíše s `user_id = NULL` a `ip_hash`. Denní limit tokenů se na něj nevztahuje, jen limit počtu dotazů.
+- Background task žije v procesu. Když worker spadne, řádek zůstane `running` až 3 minuty a kurz zůstane ve stavu, ze kterého generování začalo (`draft` nebo `failed`). Pak jde spustit znovu.
+- Wiki chat je veřejný. Přihlášenému se tokeny připíšou a platí mu denní limit jako u `ai_budget`. Anonymní volání se zapíše s `user_id = NULL` a `ip_hash`. Denní limit tokenů se na něj nevztahuje, jen limit počtu dotazů na `ip_hash` v okně `wiki.anon_window_hours`.
 - Podcast se po úpravě obsahu modulu sám nepřegeneruje. Hlas se do `ai_usage` zapíše jedním řádkem za celý podcast, jen když se povedou všechny repliky. Spálené tokeny nepovedeného běhu se nezapíšou. `/agents/active-*-generations` podcast nevrací.
 - Embeddingy a wiki sync běží v requestu. U velkého kurzu může request trvat dlouho.
-- `list_active_course_generations` načítá kurz přes `db.get`, tedy i soft-smazaný kurz.
+- `list_active_course_generations` a `list_active_image_generations` načítají kurz přes `db.get`, tedy i soft-smazaný kurz.
