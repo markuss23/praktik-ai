@@ -70,6 +70,7 @@ sequenceDiagram
 
 - Při loginu (`sync_user_from_token`) se role přepíše vždy. Přepíše se i `email`. `display_name` jen když je prázdné.
 - Při běžném requestu (`get_current_user`) se role obnoví nejdřív po 5 minutách (`_ROLE_SYNC_TTL`). Email se tu neaktualizuje.
+- Když Admin API selže, `_fetch_roles_from_admin_api` vrátí `None`. Existující uživatel si nechá roli z DB a `last_synced_at` se nezmění, takže se role zkusí načíst hned při dalším requestu. Nový uživatel se založí jako `user` s `last_synced_at = NULL`.
 - Když uživatel v DB není, založí se při prvním requestu i bez `/auth/sync`.
 - Když e-mail už v DB patří řádku s jiným `sub` (reset realmu, smazání a nová registrace v Keycloaku), `_create_user` vrátí 409. Účet se podle e-mailu nepřebírá, protože e-mail z Keycloaku není ověřený. Propojení se starým řádkem je ruční úprava `sub` v DB.
 
@@ -112,8 +113,8 @@ sequenceDiagram
 
 ## Pozor na
 
-- Když Admin API selže, `_fetch_roles_from_admin_api` vrátí `user` a ten se uloží. Výpadek Keycloak admin klienta tak tiše degraduje superadmina na `user` (při loginu hned, jinak po 5 min).
-- Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou (viz výše).
+- Při výpadku Admin API se každý request uživatele s prošlým `last_synced_at` pokusí o Admin API znovu (žádný backoff).
+- Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou a noví uživatelé zůstanou `user` (viz výše).
 - Změna role v Keycloaku se projeví až po loginu nebo do 5 minut.
 - `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize v `_create_user` (409) nebo na `uq_user_email` (400) ale login shodí.
 - Přepis `email` při loginu může narazit na `uq_user_email` (jiný řádek se stejným e-mailem). Globální handler vrátí 400.

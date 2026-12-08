@@ -71,10 +71,11 @@ def _get_admin_client() -> KeycloakAdmin:
     return KeycloakAdmin(connection=connection)
 
 
-def _fetch_roles_from_admin_api(user_sub: str) -> UserRole:
+def _fetch_roles_from_admin_api(user_sub: str) -> UserRole | None:
     """Fetch realm roles for a user via Keycloak Admin REST API.
 
-    Falls back to UserRole.user if the Admin API is unreachable.
+    Returns None if the Admin API fails — callers keep the stored role
+    and retry on the next request (no silent demotion to ``user``).
     """
     try:
         admin = _get_admin_client()
@@ -83,7 +84,7 @@ def _fetch_roles_from_admin_api(user_sub: str) -> UserRole:
         return _resolve_highest_role(role_names)
     except Exception:
         log.exception("Failed to fetch roles from Admin API for user %s", user_sub)
-        return UserRole.user
+        return None
 
 
 def _keycloak_unavailable() -> HTTPException:
@@ -175,7 +176,7 @@ class Auth:
                 last_synced = last_synced.replace(tzinfo=UTC)
             if last_synced is None or now - last_synced > _ROLE_SYNC_TTL:
                 resolved_role = _fetch_roles_from_admin_api(sub)
-                if resolved_role != user.role:
+                if resolved_role is not None and resolved_role != user.role:
                     log.info(
                         "Refreshing user role: %s %s -> %s",
                         sub,
@@ -183,8 +184,9 @@ class Auth:
                         resolved_role,
                     )
                     user.role = resolved_role
-                user.last_synced_at = now
-                db.commit()
+                if resolved_role is not None:
+                    user.last_synced_at = now
+                    db.commit()
 
         if not user.is_active:
             raise HTTPException(status_code=403, detail="Account deactivated")
@@ -210,7 +212,7 @@ class Auth:
         if user is not None and not user.is_active:
             raise HTTPException(status_code=403, detail="Account deactivated")
 
-        resolved_role: UserRole = _fetch_roles_from_admin_api(sub)
+        resolved_role = _fetch_roles_from_admin_api(sub)
         now = datetime.now(UTC)
         if user is None:
             user = _create_user(db, user_info, resolved_role, now)
@@ -218,14 +220,17 @@ class Auth:
             user.email = email
             if not user.display_name and name:
                 user.display_name = name
-            user.role = resolved_role
-            user.last_synced_at = now
+            if resolved_role is not None:
+                user.role = resolved_role
+                user.last_synced_at = now
         db.commit()
         db.refresh(user)
         return user
 
 
-def _create_user(db: Session, user_info: dict, role: UserRole, now: datetime) -> User:
+def _create_user(
+    db: Session, user_info: dict, role: UserRole | None, now: datetime
+) -> User:
     """Založí uživatele z Keycloak userinfo a commitne.
 
     Když už v DB je řádek se stejným e-mailem (jiné ``sub``), vrátí 409.
@@ -237,8 +242,9 @@ def _create_user(db: Session, user_info: dict, role: UserRole, now: datetime) ->
         sub=sub,
         email=email,
         display_name=user_info.get("name"),
-        role=role,
-        last_synced_at=now,
+        # Admin API selhalo: zatím user, last_synced_at None => role se zkusí hned znovu
+        role=role or UserRole.user,
+        last_synced_at=now if role else None,
     )
     db.add(user)
     try:
