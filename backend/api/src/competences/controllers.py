@@ -10,7 +10,7 @@ from collections import defaultdict
 from statistics import fmean
 from typing import NamedTuple
 
-from sqlalchemy import Row, func, select
+from sqlalchemy import Row, func, or_, select
 from sqlalchemy.orm import Session
 
 from api import models
@@ -78,7 +78,10 @@ def _collect(
         .outerjoin(models.Module, models.Module.module_id == CA.module_id)
         .where(
             AS.is_active.is_(True),
+            CA.is_active.is_(True),
             models.Course.is_active.is_(True),
+            # course_final nemá modul
+            or_(CA.module_id.is_(None), models.Module.is_active.is_(True)),
             AS.finished_at.is_not(None),
             AS.score.is_not(None),
             AS.status != AssessmentSessionStatus.abandoned,

@@ -36,7 +36,7 @@ Router je zapojený s `get_current_user`. Bez přihlášení 401.
 
 ## Pravidla
 
-- Počítá se jen session, která je aktivní, má `finished_at` a `score` a není `abandoned`. Kurz musí být aktivní.
+- Počítá se jen session, která je aktivní, má `finished_at` a `score` a není `abandoned`. Kurz, modul (kromě `course_final`) i konfigurace (`CourseAssessment.is_active`) musí být aktivní.
 - Session se mapuje na aktivní KRAUU vazby modulu. Když modul žádné nemá, nebo jde o `course_final`, použijí se KRAUU kurzu.
 - Kompetence musí být aktivní (`KrauuCompetence.is_active`), jinak se session k ní nezapočítá.
 - Více konfigurací na stejném zdroji se zprůměruje. Hodnota uživatele za kompetenci = průměr přes zdroje. Statistika = průměr přes uživatele.
@@ -57,6 +57,5 @@ Router je zapojený s `get_current_user`. Bez přihlášení 401.
 
 ## Pozor na
 
-- Aktivita modulu (`Module.is_active`) ani konfigurace (`CourseAssessment.is_active`) se nekontroluje. Session ze smazaného modulu nebo vypnuté konfigurace se dál počítá.
-- Zápis do kurzu se nekontroluje. Po odepsání se skóre dál počítá.
+- Zápis do kurzu se nekontroluje, **záměrně**. Dokončený test je měření kompetence, po odchodu z kurzu nebo vyřazení se skóre dál počítá.
 - Lektor ani garant agregaci nevidí, ani za vlastní kurz.
