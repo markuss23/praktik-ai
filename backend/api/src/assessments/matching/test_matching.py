@@ -31,10 +31,18 @@ def test_view_shows_all():
 
 
 def test_partial_score():
-    state = run(initial_state(None, None, None, CFG))
-    out = run(evaluate_answer(None, None, CFG, state, answer(" a ", "a")))
+    cfg = Settings(
+        pairs=[
+            {"term": "A", "definition": "a"},
+            {"term": "B", "definition": "b"},
+            {"term": "C", "definition": "c"},
+        ],
+        pass_threshold=0.3,
+    )
+    state = run(initial_state(None, None, None, cfg))
+    out = run(evaluate_answer(None, None, cfg, state, answer(" a ", "c", "b")))
     assert out.finished and not out.is_correct
-    assert out.score == 50.0 and out.is_passed
+    assert out.score == 33.3 and out.is_passed
 
 
 def test_retry_then_all_correct():
@@ -46,7 +54,10 @@ def test_retry_then_all_correct():
     assert out.finished and out.is_correct and out.score == 100.0
 
 
-@pytest.mark.parametrize("bad", ["nejson", '{"0": "a"}', answer("a"), "[1, 2]"])
+@pytest.mark.parametrize(
+    "bad",
+    ["nejson", '{"0": "a"}', answer("a"), "[1, 2]", answer("a", "a"), answer("a", "x")],
+)
 def test_bad_answer(bad):
     state = run(initial_state(None, None, None, CFG))
     with pytest.raises(HTTPException) as e:
@@ -56,6 +67,8 @@ def test_bad_answer(bad):
 
 def test_invalid_settings():
     with pytest.raises(ValidationError):
-        Settings(pairs=[{"term": "A", "definition": "a"}, {"term": "B", "definition": "a"}])
+        Settings(
+            pairs=[{"term": "A", "definition": "a"}, {"term": "B", "definition": "a"}]
+        )
     with pytest.raises(ValidationError):
         Settings(pairs=[{"term": "A", "definition": "a"}])

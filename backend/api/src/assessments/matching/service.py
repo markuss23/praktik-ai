@@ -32,8 +32,12 @@ def view(cfg: MatchingSettings, state: MatchingState) -> MatchingView:
     )
 
 
-def _parse_answer(answer: str, count: int) -> list[str]:
-    """Odpověď = JSON pole textů definic, i-tá položka patří k i-tému pojmu."""
+def _parse_answer(answer: str, definitions: list[str]) -> list[str]:
+    """Odpověď = JSON pole textů definic, i-tá položka patří k i-tému pojmu.
+
+    Každá definice musí být použitá právě jednou (odpověď je permutace definic).
+    """
+    count = len(definitions)
     try:
         chosen = json.loads(answer)
     except json.JSONDecodeError:
@@ -47,6 +51,11 @@ def _parse_answer(answer: str, count: int) -> list[str]:
             status_code=422,
             detail=f"Odpověď musí být JSON pole {count} textů definic (pořadí podle pojmů).",
         )
+    if sorted(c.strip() for c in chosen) != sorted(d.strip() for d in definitions):
+        raise HTTPException(
+            status_code=422,
+            detail="Každou definici je potřeba použít právě jednou.",
+        )
     return chosen
 
 
@@ -57,9 +66,10 @@ async def evaluate_answer(
     state: MatchingState,
     answer: str,
 ) -> AnswerOutcome:
-    chosen = _parse_answer(answer, len(cfg.pairs))
+    chosen = _parse_answer(answer, [p.definition for p in cfg.pairs])
     correct_count = sum(
-        c.strip() == p.definition.strip() for c, p in zip(chosen, cfg.pairs)
+        c.strip() == p.definition.strip()
+        for c, p in zip(chosen, cfg.pairs, strict=True)
     )
     is_correct = correct_count == len(cfg.pairs)
     new_state = state.model_copy(

@@ -15,7 +15,7 @@ Lektor ho může použít jako procvičování v modulu, jako test modulu nebo j
 
 1. **Dva sloupce.** Vlevo vidíš všechny pojmy, vpravo všechny definice. Definice jsou zamíchané a během jednoho běhu testu se jejich pořadí nemění.
 2. **Spojování.** Ke každému pojmu přiřadíš jednu definici.
-3. **Odeslání.** Celé přiřazení odešleš najednou.
+3. **Odeslání.** Celé přiřazení odešleš najednou. Každou definici použiješ právě jednou.
 4. **Další pokus.** Když nemáš vše správně a lektor povolil víc pokusů, můžeš přiřazení opravit a odeslat znovu.
 5. **Výsledek.** Spočítá se, kolik procent párů máš správně. Když dosáhneš hranice, kterou lektor nastavil, test je splněný.
 6. **Nový běh.** Nesplněný test můžeš spustit znovu.

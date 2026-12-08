@@ -58,6 +58,7 @@ Jeden pár (`MatchingPair`):
   ```
 
 - Jiný tvar (ne JSON, ne pole, jiná délka, ne string) vrátí 422. Pokus se nezapočítá.
+- Každá definice musí být v odpovědi právě jednou (po ořezání mezer), jinak 422. Neznámý text i opakovaná definice = 422, pokus se nezapočítá.
 - Porovnává se po ořezání mezer na obou stranách.
 - `is_correct` = všechny páry správně.
 - Ne vše správně a zbývají pokusy: `finished = False`, stejná sada znovu.
@@ -74,9 +75,8 @@ Jeden pár (`MatchingPair`):
 
 ## Testy
 
-`test_matching.py`: pohled, částečné skóre, opakovaný pokus, neplatná odpověď a neplatné settings.
+`test_matching.py`: pohled, částečné skóre, opakovaný pokus, neplatná odpověď (včetně opakované a neznámé definice) a neplatné settings.
 
 ## Pozor na
 
-- Jedna definice se dá vybrat u víc pojmů. Formát nehlídá, že každou definici student použije jen jednou.
 - Turn v `assessment_turn` ukládá celé přiřazení jako jeden záznam (`content` = JSON string).
