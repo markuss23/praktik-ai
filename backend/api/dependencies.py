@@ -206,10 +206,12 @@ class Auth:
         sub: str = user_info["sub"]
         email: str = user_info.get("email", "")
         name: str | None = user_info.get("name")
+        user: User | None = db.scalar(select(User).where(User.sub == sub))
+        if user is not None and not user.is_active:
+            raise HTTPException(status_code=403, detail="Account deactivated")
+
         resolved_role: UserRole = _fetch_roles_from_admin_api(sub)
         now = datetime.now(UTC)
-
-        user: User | None = db.scalar(select(User).where(User.sub == sub))
         if user is None:
             user = _create_user(db, user_info, resolved_role, now)
         else:

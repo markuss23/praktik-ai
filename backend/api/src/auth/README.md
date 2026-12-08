@@ -91,7 +91,7 @@ sequenceDiagram
 ## Pravidla
 
 - Role se nikdy nečte z JWT. Token slouží jen k identitě (`sub`).
-- Neaktivní uživatel (`is_active = False`) dostane 403 na každém endpointu s `CurrentUser` (`get_current_user`). Na veřejných endpointech s `OptionalUser` dostane také 403, pokud pošle token.
+- Neaktivní uživatel (`is_active = False`) dostane 403 na každém endpointu s `CurrentUser` (`get_current_user`). Na veřejných endpointech s `OptionalUser` dostane také 403, pokud pošle token. Login (`/auth/token`, `/auth/sync`) mu vrátí 403 hned (`sync_user_from_token`) a řádek v DB se neaktualizuje.
 - `display_name` profilu: 1–255 znaků (`ProfileNameUpdate`), jinak 422.
 - AI styl profilu: vstup i výstup je `{kód osy: kód nastavení}`. Validace a uložení v [`users/controllers.py`](../users/README.md), chyba = 400.
 - Notifikace: výpis obsahuje jen události, jejichž `roles` obsahuje roli uživatele (`list_preferences`). Povinná notifikace (`locked_for`) je vždy `enabled = True`, `mandatory = True`.
@@ -116,6 +116,5 @@ sequenceDiagram
 - Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou (viz výše).
 - Změna role v Keycloaku se projeví až po loginu nebo do 5 minut.
 - `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize v `_create_user` (409) nebo na `uq_user_email` (400) ale login shodí.
-- `sync_user_from_token` nekontroluje `is_active`. Login projde, 403 přijde až na dalším requestu.
 - Přepis `email` při loginu může narazit na `uq_user_email` (jiný řádek se stejným e-mailem). Globální handler vrátí 400.
 - `ai_budget` kontroluje limit před requestem. Jeden velký request limit přetáhne.
