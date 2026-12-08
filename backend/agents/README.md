@@ -53,7 +53,7 @@ python -m scripts.update_system_settings                 # všechny klíče
 python -m scripts.update_system_settings course_planner  # jen vybrané
 ```
 
-Skript přepíše `name`, `model`, `prompt`, `description`. Ruční úpravy z adminu se ztratí. Superadmin mění nastavení přes `GET /superadmin/settings` a `PUT /superadmin/settings/{setting_id}`.
+Skript přepíše `name`, `model`, `prompt`, `description`. Nastavení jde měnit jen tímto skriptem nebo migrací. Superadmin je přes `GET /superadmin/settings` jen čte.
 
 Embeddingy jsou napevno `text-embedding-3-large` (`vector_store.py`, `wiki/vector_store.py`). Převod souborů v `base/loaders/base.py` volá napevno `gpt-4o-transcribe` (audio/video) a `gpt-4o` (popis obrázků v MarkItDown).
 
@@ -135,7 +135,7 @@ flowchart TD
 
 ## Pozor na
 
-- Prompty mentora jsou v `.md` souborech. Úprava `prompt` u `mentor_*` v adminu nic nezmění, mění se jen model.
+- Prompty mentora jsou v `.md` souborech. `prompt` u `mentor_*` v DB se nečte, čte se jen model.
 - `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_answer`, `mentor_reranker`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`). U `mentor_router` chybu zachytí fallback `needs_retrieval=True`.
 - Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text` (včetně popisu obrázků přes MarkItDown s `gpt-4o`).
 - Hlas podcastu jde přes Realtime API (WebSocket, balík `websockets`), ne přes Speech API: `gpt-4o-mini-tts` a `tts-1*` končí 6. 1. 2027. Každá replika = jedno spojení (hlas nejde v session měnit), PCM16 24 kHz se složí do WAV. Tokeny zapíše `record_usage` (`base/usage.py`). Realtime model je konverzační, prompt ho drží u doslovného čtení, ale přepis v `podcast_transcript` je scénář, ne to, co opravdu řekl.
