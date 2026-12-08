@@ -9,8 +9,8 @@ Spuštění z adresáře backend/:
     python -m scripts.update_system_settings            # všechny klíče
     python -m scripts.update_system_settings course_planner  # jen vybrané klíče
 
-POZOR: přepíše name/model/prompt/description — ruční úpravy provedené přes
-admin dashboard u dotčených klíčů budou ztraceny.
+POZOR: přepíše name/model/prompt/description u dotčených klíčů — ruční úpravy
+přímo v DB budou ztraceny. Přes API (admin UI) nastavení měnit nejde.
 """
 
 import sys

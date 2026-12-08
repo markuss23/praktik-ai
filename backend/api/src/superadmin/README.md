@@ -58,5 +58,4 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru (`require_role("supera
 ## Pozor na
 
 - Klíče `image_generator_prompt` a `module_image_generator_prompt` v seedu chybí. Agent pro ně jede na defaultu v kódu, dokud je nedoplní migrace nebo seed.
-- `model` se nevaliduje (ani v seedu). Překlep se ukáže až chybou při běhu agenta.
 - U mentor klíčů (`mentor_router`, `mentor_reranker`, `mentor_answer`) se `prompt` nečte, prompty jsou v souborech `agents/mentor/*.md`. Prompt v DB je jen informativní.
