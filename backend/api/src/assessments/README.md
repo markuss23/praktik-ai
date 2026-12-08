@@ -101,8 +101,8 @@ Dva souběžné starty: druhý narazí na unikátní index, udělá rollback a v
 - Modul je hotový, když má `passed` všechny povinné zapnuté konfigurace. Kurz je hotový, když jsou hotové všechny aktivní moduly a povinný `course_final` (`course_completion` v `utils.py`).
 - `enrollment.completed_at` se nastaví jen jednou. Další průchody ho nemění.
 - `course_final` má vždy `module_id = NULL`, ostatní kontexty vždy modul. Hlídá to `attach_course_assessment` i check `ck_course_assessment_context_module`.
-- Kontext musí být v `assessment_type.allowed_contexts`, jinak 400. Neznámý formát = 404, modul mimo kurz = 400, neexistující modul = 404 (`attach_course_assessment`).
-- Na jednom modulu a kontextu je každý formát nejvýš jednou mezi aktivními konfiguracemi. Hlídají to jen indexy `uq_course_assessment_module_active` a `uq_course_assessment_final_active`. Porušení vrátí 400 z globálního `integrity_error_handler`, viz [Pozor na](#pozor-na).
+- Kontext `pretest` nejde připojit ručně (400), pretest zakládá generátor kurzu. Kontext musí být v `assessment_type.allowed_contexts`, jinak 400. Neznámý formát = 404, modul mimo kurz = 400, neexistující modul = 404 (`attach_course_assessment`).
+- Na jednom modulu a kontextu je každý formát nejvýš jednou mezi aktivními konfiguracemi. Hlídají to jen indexy `uq_course_assessment_module_active` a `uq_course_assessment_final_active`. Porušení vrátí `attach_course_assessment` jako 409.
 - Konfigurace jde měnit jen u kurzu ve stavu draft / generated / edited (`assert_course_editable`), jinak 400.
 - Odpojení je soft delete. Sessions studentů zůstávají a historie je ukazuje dál.
 - Pretest nejde přes obecné PUT ani DELETE (`assert_not_pretest`, 400). Jeho otázky se mění vlastním endpointem. Ten u jiné konfigurace než pretest vrací 400 (`_get_pretest`).
@@ -167,5 +167,3 @@ Pretest zakládá generátor kurzu ke každému modulu, vždy jako povinný (`ag
 
 - `attempts_used` v historii se čte ze `state`. U `closed_questions`, `closed_questions_ai` a `pretest` se po každé otázce nuluje, `socratic_dialog_ai` a `socratic_dialog` ho nemají, takže tam je 0.
 - `attempts_used` v `assessment_turn.payload` se čte z nového `state`. Po přechodu na další otázku je tam 0, ne počet pokusů na zodpovězenou otázku. U `socratic_dialog_ai` a `socratic_dialog` je tam `null`.
-- `attach_course_assessment` nechytá `IntegrityError`. Druhé připojení stejného formátu na stejný modul a kontext vrátí 400 z globálního `integrity_error_handler` (obecná hláška) místo 409.
-- `attach_course_assessment` pustí i kontext `pretest`. Vznikne pretest s `settings = {}`, který nejde spustit (422) ani odpojit (400). Otázky mu jde doplnit přes `update_pretest_content`.

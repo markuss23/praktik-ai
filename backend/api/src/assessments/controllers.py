@@ -103,6 +103,12 @@ def attach_course_assessment(
     validate_owner_or_superadmin(course, user, "kurz")
     assert_course_editable(course)
 
+    if body.context == AssessmentContext.pretest:
+        raise HTTPException(
+            status_code=400,
+            detail="Pretest vzniká při generování kurzu, nejde připojit ručně",
+        )
+
     # kontrola zda existuje assessment type
     assessment_type = get_or_404(
         db,
@@ -148,7 +154,15 @@ def attach_course_assessment(
         settings=assessment_type.default_settings,
     )
     db.add(course_assessment)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as e:
+        # uq_course_assessment_module_active / uq_course_assessment_final_active
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Formát je u tohoto modulu a kontextu už nasazený",
+        ) from e
     db.refresh(course_assessment)
     return CourseAssessmentResponse.model_validate(course_assessment)
 
