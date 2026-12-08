@@ -39,7 +39,7 @@ Role ani aktivitu uživatele přes API změnit nejde. Role se mění v Keycloaku
 - Seznam vrací jen aktivní uživatele, řazené podle `user_id`. Bez stránkování.
 - `get_user_ai_style` vrací pro každou aktivní osu jedno nastavení: zvolené, jinak výchozí. Osa bez výchozího a bez volby se vynechá.
 - Zvolené nastavení, které je mezitím neaktivní, se nahradí výchozím.
-- `update_user_ai_style` bere `{kód osy: kód nastavení}`. Neuvedené osy se nemění. Nastavení musí být aktivní a patřit k uvedené aktivní ose, jinak 400 se seznamem chyb. Nic se neuloží, když je chybná jakákoliv dvojice.
+- `update_user_ai_style` bere `{kód osy: kód nastavení}`. Neuvedené osy se nemění. Nastavení musí být aktivní a patřit k uvedené aktivní ose, jinak 400 se seznamem chyb. Nic se neuloží, když je chybná jakákoliv dvojice. Prázdné `{}` = 422.
 - Na uživatele a osu je max. jeden řádek (`uq_user_ai_style_user_axis`). Změna přepíše `option_id`.
 - Mentor čte AI styl přes `get_user_ai_style` a `description` nastavení dává do promptu (`agents/mentor/nodes/load_learn_block_data.py`).
 
@@ -60,4 +60,3 @@ Role ani aktivitu uživatele přes API změnit nejde. Role se mění v Keycloaku
 - AI styl logicky patří k profilu, ale controller je tady a endpoint v `auth`.
 - Vypnutí uživatele (`is_active = False`) jde jen přímo v DB. Pak dostane 403 a zmizí ze seznamu. `get_user_role` vrátí 404 (`get_or_404` filtruje `is_active`).
 - Role v DB může být až 5 minut stará oproti Keycloaku.
-- `update_user_ai_style` s prázdným `{}` nic nedělá a vrátí 200.

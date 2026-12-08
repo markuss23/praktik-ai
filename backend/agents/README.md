@@ -141,4 +141,3 @@ flowchart TD
 - Hlas podcastu jde přes Realtime API (WebSocket, balík `websockets`), ne přes Speech API: `gpt-4o-mini-tts` a `tts-1*` končí 6. 1. 2027. Každá replika = jedno spojení (hlas nejde v session měnit), PCM16 24 kHz se složí do WAV. Tokeny zapíše `record_usage` (`base/usage.py`). Realtime model je konverzační, prompt ho drží u doslovného čtení, ale přepis v `podcast_transcript` je scénář, ne to, co opravdu řekl.
 - `embedding_generator` jde jen pro kurz ve stavu `approved`. Nejdřív smaže staré chunky kurzu, pak vkládá nové. Není to jedna transakce.
 - Wiki indexace smaže celou kolekci `wiki_embeddings` a vytvoří ji znovu (ID `<file_path>:<index>`). Není to atomické: pád uprostřed nechá index částečný.
-- `course_generator/__main__.py` je nefunkční pozůstatek. Volá graf bez `course_id` a `db`.

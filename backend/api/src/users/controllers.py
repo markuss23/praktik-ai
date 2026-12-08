@@ -56,6 +56,8 @@ def get_user_ai_style(db: Session, user_id: int) -> list[models.AiStyleOption]:
 
 def update_user_ai_style(db: Session, user_id: int, data: dict[str, str]) -> None:
     """Uloží volbu {kód osy: kód nastavení}; neuvedené osy se nemění."""
+    if not data:
+        raise HTTPException(status_code=422, detail="Prázdné nastavení AI stylu")
     options = {
         o.code: o
         for o in db.scalars(
