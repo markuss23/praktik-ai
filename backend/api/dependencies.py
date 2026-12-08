@@ -216,9 +216,8 @@ class Auth:
 def _create_user(db: Session, user_info: dict, role: UserRole, now: datetime) -> User:
     """Založí uživatele z Keycloak userinfo a commitne.
 
-    Když už v DB je řádek se stejným e-mailem (uživatel dostal v Keycloaku
-    nové ``sub`` — reset realmu, smazání a nová registrace), převezme se
-    tento řádek.
+    Když už v DB je řádek se stejným e-mailem (jiné ``sub``), vrátí 409.
+    Účet se podle e-mailu nepřebírá: e-mail z Keycloaku není ověřený.
     """
     sub: str = user_info["sub"]
     email: str = user_info.get("email", "")
@@ -236,23 +235,15 @@ def _create_user(db: Session, user_info: dict, role: UserRole, now: datetime) ->
     except IntegrityError:
         db.rollback()
 
-    # ponytail: převzetí bez kontroly email_verified — při otevřené registraci bez
-    # ověřování e-mailu si kdokoliv přivlastní cizí účet; před produkcí přidat
-    # `and user_info.get("email_verified")` nebo zapnout verifyEmail v realmu.
-    existing = db.scalar(select(User).where(User.email == email)) if email else None
-    if existing is None:
-        log.warning("Nelze založit uživatele sub=%s email=%s: kolize v DB", sub, email)
-        raise HTTPException(
-            status_code=409,
-            detail="Účet s tímto e-mailem už existuje a nelze ho automaticky propojit",
-        )
-
-    log.warning("Přepojuji uživatele %s: sub %s -> %s", email, existing.sub, sub)
-    existing.sub = sub
-    existing.role = role
-    existing.last_synced_at = now
-    db.commit()
-    return existing
+    # Souběžný první login stejného uživatele: řádek se stejným sub už založil druhý request.
+    existing = db.scalar(select(User).where(User.sub == sub))
+    if existing is not None:
+        return existing
+    log.warning("Nelze založit uživatele sub=%s email=%s: kolize v DB", sub, email)
+    raise HTTPException(
+        status_code=409,
+        detail="Účet s tímto e-mailem už existuje",
+    )
 
 
 ROLE_HIERARCHY: dict[str, int] = {

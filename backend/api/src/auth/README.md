@@ -71,7 +71,7 @@ sequenceDiagram
 - Při loginu (`sync_user_from_token`) se role přepíše vždy. Přepíše se i `email`. `display_name` jen když je prázdné.
 - Při běžném requestu (`get_current_user`) se role obnoví nejdřív po 5 minutách (`_ROLE_SYNC_TTL`). Email se tu neaktualizuje.
 - Když uživatel v DB není, založí se při prvním requestu i bez `/auth/sync`.
-- Když `sub` koliduje (nový `sub`, ale e-mail už v DB), `_create_user` převezme existující řádek podle e-mailu a přepíše mu `sub` a `role`. Bez shody vrátí 409.
+- Když e-mail už v DB patří řádku s jiným `sub` (reset realmu, smazání a nová registrace v Keycloaku), `_create_user` vrátí 409. Účet se podle e-mailu nepřebírá, protože e-mail z Keycloaku není ověřený. Propojení se starým řádkem je ruční úprava `sub` v DB.
 
 ## AI limit (`ai_budget`)
 
@@ -116,7 +116,6 @@ sequenceDiagram
 - Klient `app` musí mít zapnuté Service Accounts a role `realm-management`, jinak se role nenačtou (viz výše).
 - Změna role v Keycloaku se projeví až po loginu nebo do 5 minut.
 - `POST /auth/token` vrátí token, i když `userinfo` v `sync_user_from_token` selže (vrátí `None`, výsledek se ignoruje). Kolize v `_create_user` (409) nebo na `uq_user_email` (400) ale login shodí.
-- Převzetí účtu podle e-mailu nekontroluje `email_verified` (komentář `ponytail:` v `_create_user`).
 - Nedostupný Keycloak vrací 500, ne 503. Když se `KeycloakOpenID` nepovede inicializovat, `keycloak_openid` je `None` a každý request spadne na 500.
 - `OptionalUser` spolkne i 500 z Keycloaku a 403 deaktivovaného účtu. Přihlášený se pak na wiki chatu počítá do anonymního limitu.
 - `sync_user_from_token` nekontroluje `is_active`. Login projde, 403 přijde až na dalším requestu.

@@ -42,7 +42,7 @@ Všechny endpointy vyžadují přihlášení. Zápisy vyžadují roli aspoň `le
 | Akce | `user` | `lector` (vlastník kurzu) | `guarantor` (cizí kurz) | `superadmin` |
 | --- | --- | --- | --- | --- |
 | Seznam modulů | jen viditelné kurzy, jen aktivní | vše, i neaktivní (`include_inactive`) | vše | vše |
-| Detail modulu | jen viditelný kurz, jen aktivní | ano, i smazaný | ano, i smazaný | ano, i smazaný |
+| Detail modulu | jen viditelný kurz, jen aktivní | ano, i smazaný (ne ve smazaném kurzu) | ano, i smazaný (ne ve smazaném kurzu) | ano, i smazaný (ne ve smazaném kurzu) |
 | Stáhnout podcast, obrázek | jen viditelný kurz, jen aktivní | ano | ano | ano |
 | Vytvořit modul | ne | ano, v editovatelném stavu | ne | ano, v editovatelném stavu |
 | Upravit modul | ne | ano, v editovatelném stavu | ne | ano, v editovatelném stavu |
@@ -50,7 +50,7 @@ Všechny endpointy vyžadují přihlášení. Zápisy vyžadují roli aspoň `le
 
 - Vlastník = vlastník kurzu (`Module.get_owner_id` → `course.owner_id`). Kontrola je `validate_owner_or_superadmin`.
 - Garant cizí moduly neupravuje, může k nim jen psát [feedback](../feedbacks/README.md).
-- „Viditelný kurz“ = `course_visible_to`: publikovaný aktivní kurz, nebo kurz, kam je student zapsaný.
+- „Viditelný kurz“ = `course_visible_to`: aktivní publikovaný kurz, nebo aktivní kurz, kam má student aktivní zápis (neodešel, nebyl vyřazen). Smazaný kurz nevidí nikdo, ani lektor.
 - Student bez `course_id` dostane jen moduly aktivních publikovaných kurzů. S `course_id` neviditelného kurzu dostane 404.
 
 ## Pravidla

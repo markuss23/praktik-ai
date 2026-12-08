@@ -72,12 +72,15 @@ def get_or_404[T](
 def course_visible_to(
     db: Session, course: models.Course, user: models.User | None
 ) -> bool:
-    """Publikovaný kurz vidí každý. Nepublikovaný (koncept, ve schvalování,
-    archivovaný…) jen lektoři a výš — tvorba, schvalování, read-only náhled —
-    a studenti, kteří jsou do kurzu zapsaní (zpětný náhled dokončeného kurzu)."""
+    """Smazaný kurz nevidí nikdo. Publikovaný kurz vidí každý. Nepublikovaný
+    (koncept, ve schvalování, archivovaný…) jen lektoři a výš — tvorba,
+    schvalování, read-only náhled — a studenti s aktivním zápisem, ze kterého
+    neodešli (zpětný náhled dokončeného kurzu, stejně jako `check_enrollment`)."""
     from api.dependencies import ROLE_HIERARCHY  # lokálně kvůli cyklickému importu
 
-    if course.is_active and course.is_published:
+    if not course.is_active:
+        return False
+    if course.is_published:
         return True
     if user is None:
         return False
@@ -88,10 +91,12 @@ def course_visible_to(
         .where(
             models.Enrollment.course_id == course.course_id,
             models.Enrollment.user_id == user.user_id,
+            models.Enrollment.is_active.is_(True),
+            models.Enrollment.left_at.is_(None),
         )
         .limit(1)
     ).first()
-    return course.is_active and enrolled is not None
+    return enrolled is not None
 
 
 def ensure_course_visible(

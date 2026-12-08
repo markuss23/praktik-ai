@@ -8,7 +8,7 @@ Autor kurzu na připomínky odpovídá a odškrtává, co už vyřešil. Obě st
 
 ## Kdo co dělá
 
-- **Garant** píše připomínky ke kurzu, který čeká na schválení. Svou připomínku může smazat, dokud na ni autor neodpověděl.
+- **Garant** píše připomínky ke kurzu, který čeká na schválení. K vlastnímu kurzu je psát nemůže. Svou připomínku může smazat, dokud na ni autor neodpověděl.
 - **Autor kurzu (lektor)** na každou připomínku jednou odpoví a označí ji jako vyřešenou.
 - **Lektor** vidí připomínky ke svému kurzu.
 - **Superadmin** může všechno, co garant. Navíc smí smazat jakoukoli připomínku.

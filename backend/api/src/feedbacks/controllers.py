@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, contains_eager
 
 from api import models
+from api.authorization import validate_ownership
 from api.src.common.utils import get_or_404
 from api.enums import Status, UserRole
 from api.src.feedbacks.schemas import FeedbackItem, FeedbackSection, FeedbackCourse
@@ -21,6 +22,7 @@ def get_feedback_section(
       "without_reply"   – pouze neokomentované (reply IS NULL)
     """
     course = get_or_404(db, models.Course, course_id, detail="Kurz nenalezen")
+    validate_ownership(course, actor, "kurz")
 
     stm = (
         select(models.CourseFeedback)
@@ -31,6 +33,7 @@ def get_feedback_section(
         )
         .where(
             models.Module.course_id == course_id,
+            models.Module.is_active.is_(True),
             models.CourseFeedback.is_active.is_(True),
         )
         .order_by(models.CourseFeedback.created_at.asc())
@@ -59,6 +62,11 @@ def create_feedback(
 ) -> FeedbackItem:
     module = get_or_404(db, models.Module, module_id, detail="Modul nenalezen")
     course = get_or_404(db, models.Course, module.course_id, detail="Kurz nenalezen")
+
+    if course.owner_id == actor.user_id:
+        raise HTTPException(
+            status_code=403, detail="Feedback k vlastnímu kurzu nelze přidat"
+        )
 
     if course.status != Status.in_review and course.status != Status.edited:
         raise HTTPException(
@@ -144,9 +152,8 @@ def delete_feedback(db: Session, feedback_id: int, actor: models.User) -> None:
         db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen"
     )
 
-    if actor.role == UserRole.superadmin:
-        pass
-    elif actor.role == UserRole.guarantor:
+    # Router pouští jen garanta a superadmina.
+    if actor.role != UserRole.superadmin:
         if feedback.author_id != actor.user_id:
             raise HTTPException(
                 status_code=403,
@@ -157,8 +164,6 @@ def delete_feedback(db: Session, feedback_id: int, actor: models.User) -> None:
                 status_code=403,
                 detail="Feedback s odpovědí autora nelze smazat",
             )
-    else:
-        raise HTTPException(status_code=403, detail="Nedostatečná oprávnění")
 
     feedback.is_active = False
     db.commit()

@@ -47,7 +47,7 @@ def endp_create_feedback(
     db: SessionSqlSessionDependency,
     actor: CurrentUser,
 ) -> FeedbackItem:
-    """Přidá feedback ke kurzu. Kurz musí být ve stavu 'in_review'."""
+    """Přidá feedback ke kurzu. Kurz musí být ve stavu 'in_review' nebo 'edited'. Autor nesmí být vlastník kurzu."""
     return create_feedback(
         db,
         module_id=data.module_id,
