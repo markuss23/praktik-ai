@@ -1,5 +1,4 @@
 import logging
-from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, Request
@@ -8,11 +7,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-
-from agents.wiki.agent.scheduler import (
-    start_wiki_sync_scheduler,
-    stop_wiki_sync_scheduler,
-)
 from api.config import settings
 from api.database import SessionSqlSessionDependency, init_db
 from api.seed import seed_db
@@ -26,14 +20,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    start_wiki_sync_scheduler()
-    yield
-    stop_wiki_sync_scheduler()
-
-
-app = FastAPI(docs_url="/", lifespan=lifespan)
+app = FastAPI(docs_url="/")
 
 # Configure CORS
 app.add_middleware(

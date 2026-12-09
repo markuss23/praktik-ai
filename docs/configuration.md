@@ -13,7 +13,6 @@ Všechno jde přes kořenový `.env`. Šablona je v [`.env_example`](../.env_exa
 | `OPENAI_API_KEY` | ano* | Pro modely `gpt-*` a embeddingy |
 | `NEXT_PUBLIC_KEYCLOAK_URL`, `_REALM`, `_CLIENT_ID`, `NEXT_API_URL` | ano | Frontend. Vkládají se při buildu image, po změně je potřeba rebuild |
 | `SEAWEEDFS__MASTER_URL`, `__FILER_URL` | ne | Úložiště souborů. Výchozí hodnoty odpovídají Compose |
-| `WIKI__SYNC_INTERVAL_HOURS` | ne | Interval re-indexace `wiki.md` pro wiki chat |
 | `AI_DAILY_TOKEN_LIMIT` | ne | Denní limit AI tokenů pro roli `user`. `0` = bez limitu, spotřeba se jen zaznamenává. Po překročení vrací API 429 |
 | `LOG_LEVEL` | ne | Úroveň logování, výchozí `INFO` |
 

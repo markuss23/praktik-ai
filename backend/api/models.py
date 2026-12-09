@@ -1340,7 +1340,7 @@ class AiUsage(Base):
     """
     Spotřeba AI tokenů. Jeden řádek = jedno LLM volání.
     Plní se v agents.base.usage.UsageCallback. user_id je NULL u volání
-    mimo request uživatele (veřejný wiki chat, scheduler).
+    mimo request uživatele (veřejný wiki chat).
     """
 
     __tablename__ = "ai_usage"

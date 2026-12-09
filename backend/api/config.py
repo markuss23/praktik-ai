@@ -26,7 +26,6 @@ class SeaweedFSSettings(BaseModel):
 
 
 class WikiSettings(BaseModel):
-    sync_interval_hours: float = 12
     # Kolik dotazů smí nepřihlášený návštěvník položit
     anon_question_limit: int = 3
     anon_window_hours: float = 24

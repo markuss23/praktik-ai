@@ -6,7 +6,9 @@ class MatchingPair(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    term: str = Field(..., min_length=1, description="Pojem (student ho vidí jako otázku)")
+    term: str = Field(
+        ..., min_length=1, description="Pojem (student ho vidí jako otázku)"
+    )
     definition: str = Field(..., min_length=1, description="Správná definice k pojmu")
 
 

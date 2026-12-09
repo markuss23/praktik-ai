@@ -44,4 +44,3 @@ def list_system_settings(db: Session) -> list[SystemSettingResponse]:
     )
     rows = db.execute(stm).scalars().all()
     return [SystemSettingResponse.model_validate(row) for row in rows]
-

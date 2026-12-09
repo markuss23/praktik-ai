@@ -13,7 +13,7 @@ LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových m
 | `image_generator/module` | Vygeneruje obrázek modulu. | `module_id` → `module-images/<id>/image.<ext>` v SeaweedFS | `POST /agents/generate-module-images` (background task) |
 | `podcast_generator` | Podcast k modulu: dialog dvou hlasů (host, expert). | `module_id` → scénář (LLM) → hlas (OpenAI Realtime) → `module-podcasts/<id>/podcast.wav`, `module.podcast_path` + `podcast_transcript` | `POST /agents/generate-module-podcast` (background task) |
 | `mindmap_generator` | Myšlenková mapa modulu. Není to graf, jen jedno LLM volání. | `module_id` → strom `{root, branches: [{label, children}]}` → `module.mindmap` | `POST /agents/generate-module-mindmap` (synchronně) |
-| `wiki/agent` | Zaindexuje uživatelskou dokumentaci `wiki.md` (bez sekce Technické detaily). | `api/src/**/wiki.md` → kolekce `wiki_embeddings` | APScheduler (`wiki/agent/scheduler.py`), `POST /agents/wiki-sync` (superadmin) |
+| `wiki/agent` | Zaindexuje uživatelskou dokumentaci `wiki.md` (bez sekce Technické detaily). | `api/src/**/wiki.md` → kolekce `wiki_embeddings` | `POST /agents/wiki-sync` (superadmin) |
 | `wiki/mentor` | RAG chat nad wiki. | otázka → odpověď | `POST /agents/wiki-chat` (bez přihlášení) |
 | `open_question_evaluator` | Vyhodnotí odpověď na otevřenou otázku. Není to graf, jen jedno LLM volání. | otázka + odpověď → `is_correct`, `feedback` | `api/src/assessments/pretest/service.py` |
 
@@ -101,7 +101,7 @@ flowchart TD
 
 - Každé volání LLM z `create_chat_llm` zapíše řádek do `ai_usage` (`user_id`, `endpoint`, `model`, `input_tokens`, `output_tokens`). Dělá to `UsageCallback` v `base/usage.py`. Volání mimo LangChain (hlas podcastu) zapisují přes `record_usage`.
 - Komu se tokeny připíšou, určuje `ContextVar` `usage_context`. Nastavuje ho dependency `ai_budget` v `api/dependencies.py`. Background tasky z `asyncio.create_task` ho zdědí.
-- `ai_budget` je na routerech `agents` a `assessments` (`api/src/routers.py`). Veřejný `wiki-chat` a scheduler ho nemají, zapisují s `user_id = NULL`.
+- `ai_budget` je na routerech `agents` a `assessments` (`api/src/routers.py`). Veřejný `wiki-chat` ho nemá, zapisují s `user_id = NULL`.
 - Limit: env `AI_DAILY_TOKEN_LIMIT` (`settings.ai_daily_token_limit`), default `0` = vypnuto, jen se sbírá.
 - Limit platí jen pro roli `user` a jen pro jiné metody než `GET`. Sčítá `input + output` za posledních 24 h (klouzavé okno). Při překročení vrátí 429 „Vyčerpali jste denní limit AI.“
 
@@ -128,7 +128,7 @@ flowchart TD
 | `podcast_generator/` | `load_context` → `write_script` → `synthesize`. Prompt scénáře v `prompt.md`. Modely z DB (`module_podcast_script`, `module_podcast_tts_model`), hlasy jsou konstanty v `nodes.py` (`marin`/`cedar`) |
 | `mindmap_generator/` | `service.py` (LLM volání), `schemas.py` (strom se 3 pevnými úrovněmi + `to_mermaid`, bez DB, importují ho i schémata API), `prompt.md` |
 | `image_generator/` | společný graf `load_context` → `build_prompt` → `generate_image`; `course/` a `module/` dodají kontext a prompt; `prompt_template.py` = pevný styl |
-| `wiki/agent/` | `clone_or_pull_wiki` → `load_pages` → `generate_embeddings`, scheduler |
+| `wiki/agent/` | `clone_or_pull_wiki` → `load_pages` → `generate_embeddings` |
 | `wiki/mentor/` | `query_vector_store` → `generate_answer` |
 | `open_question_evaluator.py` | bezstavové vyhodnocení otevřené otázky |
 | `../api/src/agents/` | router, schémata, tracker průběhu (`progress.py`, v DB) |

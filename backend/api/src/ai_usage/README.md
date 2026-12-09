@@ -7,7 +7,7 @@ Přehled spotřeby AI tokenů a ceny z tabulky `ai_usage`. Modul jen čte a sč�
 | Pojem | Význam |
 | --- | --- |
 | `AiUsage` | Jeden řádek = jedno LLM volání (`model`, `input_tokens`, `output_tokens`, `cost`, `created_at`). |
-| `user_id` | Komu se volání připíše. `NULL` u volání mimo request uživatele (anonymní wiki chat, scheduler). |
+| `user_id` | Komu se volání připíše. `NULL` u volání mimo request uživatele (anonymní wiki chat). |
 | `agent` | Klíč `system_setting`, se kterým vzniklo LLM (např. `course_module_enricher`). Může být `NULL`. |
 | `endpoint` | Cesta requestu (`request.url.path`) z `usage_context`. Souhrn v ní nahradí číselná ID za `{id}`. |
 | `ip_hash` | HMAC IP adresy u anonymních volání. Souhrn ho nevrací. |
@@ -62,4 +62,4 @@ Oba endpointy berou volitelné `date_from` a `date_to`.
 ## Pozor na
 
 - Nahradí se každé `/` následované číslicemi (`/\d+`), i když segment pokračuje dál: `/123abc` se změní na `/{id}abc`. Segment, který číslem nezačíná (`abc123`), zůstane beze změny.
-- Volání mimo request (scheduler, background bez zděděného `usage_context`) má `user_id` i `endpoint` `NULL`. V `/me` se nikomu nezobrazí.
+- Volání mimo request (background bez zděděného `usage_context`) má `user_id` i `endpoint` `NULL`. V `/me` se nikomu nezobrazí.

@@ -26,7 +26,6 @@ dependencies = [
     "gunicorn>=27.0.1",
     "filetype>=1.2.0",
     "langchain-community>=0.4.2",
-    "apscheduler>=3.11.3",
     "markitdown[docx,pdf,pptx,xls,xlsx]>=0.1.10",
     "pillow>=13.0.0",
     "websockets>=13,<16",
