@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+// import Image from 'next/image';
 import Link from 'next/link';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ArrowRight, BookOpen, Database, GraduationCap, XIcon } from 'lucide-react';
@@ -167,20 +167,23 @@ export function OnboardingOverlay() {
               </DialogClose>
             </div>
 
-            {/* Rys: na mobilu za kartou (karta má z-10), od lg nad ní, aby
-                prsty ležely přes její roh. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute right-0 -top-[calc(var(--lynx-m)_*_0.64)] aspect-[677/961] h-[var(--lynx-m)] lg:relative lg:top-auto lg:right-auto lg:z-20 lg:-ml-[calc(var(--lynx-d)_*_0.127)] lg:h-[var(--lynx-d)] lg:shrink-0"
-            >
-              <Image
-                src="/lynx-presenting.png"
-                alt=""
-                fill
-                sizes="(min-width: 1024px) 540px, 200px"
-                className="object-contain object-bottom [filter:drop-shadow(0_20px_40px_rgba(13,47,49,0.35))]"
-              />
-            </div>
+            {
+              // Postavicka rysa docasne zakomentovana
+              // {/* Rys: na mobilu za kartou (karta má z-10), od lg nad ní, aby
+              //     prsty ležely přes její roh. */}
+              // <div
+              //   aria-hidden
+              //   className="pointer-events-none absolute right-0 -top-[calc(var(--lynx-m)_*_0.64)] aspect-[677/961] h-[var(--lynx-m)] lg:relative lg:top-auto lg:right-auto lg:z-20 lg:-ml-[calc(var(--lynx-d)_*_0.127)] lg:h-[var(--lynx-d)] lg:shrink-0"
+              // >
+              //   <Image
+              //     src="/lynx-presenting.png"
+              //     alt=""
+              //     fill
+              //     sizes="(min-width: 1024px) 540px, 200px"
+              //     className="object-contain object-bottom [filter:drop-shadow(0_20px_40px_rgba(13,47,49,0.35))]"
+              //   />
+              // </div>
+            }
           </div>
         </DialogPrimitive.Popup>
       </DialogPortal>

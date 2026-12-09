@@ -1,4 +1,4 @@
-import Image from 'next/image';
+// import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { ChangelogDialog } from '@/components/changelog/ChangelogDialog';
@@ -146,20 +146,23 @@ export function Hero({ changelog }: { changelog: string | null }) {
                 GREEN_FILL,
               )}
             />
-            {/* Stín pod tlapkami, ať rys stojí, a ne visí. */}
-            <div
-              aria-hidden
-              className="absolute -bottom-[1%] left-1/2 h-[3%] w-[110%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(13,47,49,0.35),transparent)]"
-            />
-            <Image
-              src="/lynx-hero.png"
-              alt=""
-              fill
-              priority
-              sizes="(min-width: 1024px) 420px, 220px"
-              // Měkký stín odlepí rysa od zelené plochy za ním.
-              className="object-contain object-bottom [filter:drop-shadow(0_24px_36px_rgba(13,47,49,0.22))]"
-            />
+            {
+              // Postavicka rysa
+              // {/* Stín pod tlapkami, ať rys stojí, a ne visí. */}
+              // <div
+              //   aria-hidden
+              //   className="absolute -bottom-[1%] left-1/2 h-[3%] w-[110%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(13,47,49,0.35),transparent)]"
+              // />
+              // <Image
+              //   src="/lynx-hero.png"
+              //   alt=""
+              //   fill
+              //   priority
+              //   sizes="(min-width: 1024px) 420px, 220px"
+              //   // Měkký stín odlepí rysa od zelené plochy za ním.
+              //   className="object-contain object-bottom [filter:drop-shadow(0_24px_36px_rgba(13,47,49,0.22))]"
+              // />
+            }
 
             {/* Bublina vpravo u hlavy, rohem k rysovi — motiv citace
                 z „O projektu". Sedí na zelené ploše. */}
