@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle, ChevronDown, Circle } from 'lucide-react';
 import type { AssessmentContext, AssessmentProgressItem } from '@/api';
-import { formatName } from '@/lib/assessment-labels';
+import { formatName, isSocraticFormat } from '@/lib/assessment-labels';
 import { Button } from '@/components/ui';
 import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 import { AssessmentRunner, type SessionResult } from './AssessmentRunner';
@@ -18,7 +18,7 @@ interface AssessmentStepsProps {
 
 // Sokratovský dialog je rozhovor, ostatní formáty se "spouští"
 function startLabel(item: AssessmentProgressItem): string {
-  if (item.assessmentTypeCode === 'socratic_dialog_ai') return item.passed ? 'Nový rozhovor' : 'Začít rozhovor';
+  if (isSocraticFormat(item.assessmentTypeCode)) return item.passed ? 'Nový rozhovor' : 'Začít rozhovor';
   return item.passed ? 'Projít znovu' : 'Spustit';
 }
 

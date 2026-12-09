@@ -30,10 +30,13 @@ import {
   OpenQuestionAISettingsToJSON,
   SocraticDialogAISettingsFromJSON,
   SocraticDialogAISettingsToJSON,
+  SocraticDialogSettingsFromJSON,
+  SocraticDialogSettingsToJSON,
   type AssessmentContext,
   type ClosedQuestionsSettings,
   type ClosedQuestionsAISettings,
   type SocraticDialogAISettings,
+  type SocraticDialogSettings,
   type MentorScope,
   type PretestSettings,
   type SessionStartResponse,
@@ -793,7 +796,8 @@ export async function submitAssessmentAnswer(sessionId: number, answer: string) 
 // se konfigurace čtou z `raw` odpovědi a nastavení převádí podle kódu formátu.
 
 /** Nastavení formátu (kromě pretestu); každý formát vyplní jen svá pole. */
-export type AssessmentFormatSettings = ClosedQuestionsSettings & ClosedQuestionsAISettings & SocraticDialogAISettings;
+export type AssessmentFormatSettings = ClosedQuestionsSettings & ClosedQuestionsAISettings & SocraticDialogAISettings
+  & SocraticDialogSettings;
 
 type SettingsConverter = {
   fromJson: (json: unknown) => AssessmentFormatSettings;
@@ -805,6 +809,7 @@ const FORMAT_SETTINGS: Record<string, SettingsConverter> = {
   closed_questions_ai: { fromJson: ClosedQuestionsAISettingsFromJSON, toJson: ClosedQuestionsAISettingsToJSON },
   open_question_ai: { fromJson: OpenQuestionAISettingsFromJSON, toJson: OpenQuestionAISettingsToJSON },
   socratic_dialog_ai: { fromJson: SocraticDialogAISettingsFromJSON, toJson: SocraticDialogAISettingsToJSON },
+  socratic_dialog: { fromJson: SocraticDialogSettingsFromJSON, toJson: SocraticDialogSettingsToJSON },
 };
 
 /** Null u pretestu (obsah přes getPretestContent) a u formátu, který frontend nezná. */
@@ -965,13 +970,6 @@ export interface SystemSettingResponse {
   updatedAt: string;
 }
 
-export interface SystemSettingUpdate {
-  name?: string;
-  model?: string;
-  prompt?: string;
-  description?: string;
-}
-
 async function fetchWithAuth(path: string, options: RequestInit = {}) {
   const token = await getValidAccessToken();
   const headers: Record<string, string> = {
@@ -1000,17 +998,6 @@ function mapSettingFromApi(raw: Record<string, unknown>): SystemSettingResponse 
 export async function listSystemSettings(): Promise<SystemSettingResponse[]> {
   const data = await fetchWithAuth('/api/v1/superadmin/settings');
   return (data as Record<string, unknown>[]).map(mapSettingFromApi);
-}
-
-export async function updateSystemSetting(
-  settingId: number,
-  update: SystemSettingUpdate,
-): Promise<SystemSettingResponse> {
-  const data = await fetchWithAuth(`/api/v1/superadmin/settings/${settingId}`, {
-    method: 'PUT',
-    body: JSON.stringify(update),
-  });
-  return mapSettingFromApi(data as Record<string, unknown>);
 }
 
 //  Public Resources (Veřejná databáze) API functions

@@ -16,6 +16,8 @@ const ADD_LABELS: Record<AssessmentContext, string> = {
   course_final: 'Přidat do závěrečného testu',
 };
 
+const HIDDEN_FORMATS = new Set(['pretest', 'matching']);
+
 // Šipka vlevo — přepínače vpravo nesmí být uvnitř triggeru (button v buttonu)
 const TRIGGER_CLASS = 'min-w-0 flex-row-reverse justify-end items-center gap-3 px-3 sm:px-4 py-3 hover:no-underline **:data-[slot=accordion-trigger-icon]:ml-0';
 
@@ -26,33 +28,47 @@ interface FormatCardsProps {
   configs: CourseAssessmentConfig[];
   drafts: Record<number, FormatDraft>;
   errorsFor: (config: CourseAssessmentConfig) => string[];
+  // Text chyby posledního automatického uložení, null = v pořádku
+  saveErrorFor: (config: CourseAssessmentConfig) => string | null;
+  onRetrySave: () => void;
   // Rozbalené karty (kódy formátů)
   open: string[];
   onOpenChange: (open: string[]) => void;
   onChange: (config: CourseAssessmentConfig, next: FormatDraft) => void;
   onRemove: (config: CourseAssessmentConfig) => void;
-  // true = připojeno; přidává se jako povinný a zapnutý
-  onAdd: (code: string) => Promise<boolean>;
+  // null = připojeno, jinak text chyby; přidává se jako povinný a zapnutý
+  onAdd: (code: string) => Promise<string | null>;
 }
 
 // Karta pro každý formát kontextu; nepřidaný formát je prázdná karta s tlačítkem Přidat
-export function FormatCards({ formats, context, configs, drafts, errorsFor, open, onOpenChange, onChange, onRemove, onAdd }: FormatCardsProps) {
+export function FormatCards({
+  formats, context, configs, drafts, errorsFor, saveErrorFor, onRetrySave, open, onOpenChange, onChange, onRemove, onAdd,
+}: FormatCardsProps) {
   // Sdílené pro tlačítko v hlavičce i v obsahu karty
   const [addingCode, setAddingCode] = useState<string | null>(null);
+  // Neúspěšné přidání podle kódu formátu, ukáže se v obsahu karty
+  const [addErrors, setAddErrors] = useState<Record<string, string>>({});
   // Aktuální rozbalení i po await 
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
   }, [open]);
-  const catalog = formats.filter((f) => f.code !== 'pretest' && f.allowedContexts.includes(context));
+  // Přiřazování (matching) frontend zatím neumí, lektor ho nepřidá
+  const catalog = formats.filter((f) => !HIDDEN_FORMATS.has(f.code) && f.allowedContexts.includes(context));
 
   const handleAdd = async (code: string) => {
     setAddingCode(code);
     try {
-      const added = await onAdd(code);
-      // Po přidání kartu rozbalit, ať jde rovnou nastavovat
+      const error = await onAdd(code);
+      setAddErrors((prev) => {
+        const next = { ...prev };
+        if (error) next[code] = error;
+        else delete next[code];
+        return next;
+      });
+      // Po přidání kartu rozbalit, ať jde rovnou nastavovat; při chybě, ať je vidět
       const current = openRef.current;
-      if (added && !current.includes(code)) onOpenChange([...current, code]);
+      if (!current.includes(code)) onOpenChange([...current, code]);
     } finally {
       setAddingCode(null);
     }
@@ -71,6 +87,7 @@ export function FormatCards({ formats, context, configs, drafts, errorsFor, open
         const config = configs.find((c) => c.assessmentTypeCode === code);
         const draft = config ? drafts[config.courseAssessmentId] : undefined;
         const errors = config ? errorsFor(config) : [];
+        const saveError = config ? saveErrorFor(config) : null;
         const setFlags = (patch: Partial<Pick<FormatDraft, 'isRequired' | 'isEnabled'>>) => {
           if (config && draft) onChange(config, { ...draft, ...patch });
         };
@@ -86,7 +103,7 @@ export function FormatCards({ formats, context, configs, drafts, errorsFor, open
                 <AccordionTrigger className={TRIGGER_CLASS}>
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
                     <span className={cn('font-semibold', config ? 'text-foreground' : 'text-muted-foreground')}>{name}</span>
-                    <FormatBadges attached={config !== undefined} draft={draft} code={code} hasErrors={errors.length > 0} />
+                    <FormatBadges attached={config !== undefined} draft={draft} code={code} hasErrors={errors.length > 0} unsaved={saveError !== null} />
                   </span>
                 </AccordionTrigger>
               </div>
@@ -111,6 +128,7 @@ export function FormatCards({ formats, context, configs, drafts, errorsFor, open
                 {!config ? (
                   <EmptyFormat
                     description={catalog.find((f) => f.code === code)?.description ?? null}
+                    error={addErrors[code] ?? null}
                     context={context}
                     adding={addingCode === code}
                     disabled={addingCode !== null}
@@ -124,6 +142,8 @@ export function FormatCards({ formats, context, configs, drafts, errorsFor, open
                     onChange={(next) => onChange(config, next)}
                     onRemove={() => onRemove(config)}
                     errors={errors}
+                    saveError={saveError}
+                    onRetrySave={onRetrySave}
                   />
                 ) : (
                   // Formát, který frontend neumí nastavit
@@ -156,11 +176,12 @@ function FlagSwitch({ label, formatLabel, checked, onChange }: {
   );
 }
 
-function FormatBadges({ attached, draft, code, hasErrors }: {
+function FormatBadges({ attached, draft, code, hasErrors, unsaved }: {
   attached: boolean;
   draft: FormatDraft | undefined;
   code: string;
   hasErrors: boolean;
+  unsaved: boolean;
 }) {
   if (!attached) return <Badge variant="closed">Nepřidáno</Badge>;
   if (!draft) return null;
@@ -171,12 +192,14 @@ function FormatBadges({ attached, draft, code, hasErrors }: {
         <Badge variant="meta">{questionCount} {czechPlural(questionCount, 'otázka', 'otázky', 'otázek')}</Badge>
       )}
       {hasErrors && <Badge variant="danger">K doplnění</Badge>}
+      {unsaved && !hasErrors && <Badge variant="danger">Neuloženo</Badge>}
     </>
   );
 }
 
-function EmptyFormat({ description, context, adding, disabled, onAdd }: {
+function EmptyFormat({ description, error, context, adding, disabled, onAdd }: {
   description: string | null;
+  error: string | null;
   context: AssessmentContext;
   adding: boolean;
   disabled: boolean;
@@ -189,6 +212,7 @@ function EmptyFormat({ description, context, adding, disabled, onAdd }: {
         {adding ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Plus data-icon="inline-start" />}
         {ADD_LABELS[context]}
       </Button>
+      {error && <p role="alert" className="text-sm break-words text-destructive">{error}</p>}
     </div>
   );
 }

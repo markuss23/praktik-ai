@@ -69,8 +69,15 @@ export function collectReviewWarnings(
     .map((row) => row.label);
   if (emptyInfo.length > 0) add(`Nevyplněné údaje kurzu: ${emptyInfo.join(', ')}.`, 'summary');
 
-  const noQuestions = (c: CourseAssessmentConfig) =>
-    c.assessmentTypeCode === 'closed_questions' && (c.settings?.questions?.length ?? 0) === 0;
+  // Formát, který student nespustí: bez otázek nebo bez tématu
+  const missingContent = (c: CourseAssessmentConfig): string | null => {
+    const s = c.settings;
+    if (c.assessmentTypeCode === 'closed_questions' && (s?.questions?.length ?? 0) === 0) return 'nemá žádné otázky';
+    if (c.assessmentTypeCode === 'socratic_dialog' && (!s?.topic?.trim() || !s?.firstQuestion?.trim())) {
+      return 'nemá téma nebo první otázku';
+    }
+    return null;
+  };
 
   for (const mod of modules) {
     const name = `Modul „${mod.title}“`;
@@ -80,16 +87,18 @@ export function collectReviewWarnings(
     const own = configs.filter((c) => c.moduleId === mod.moduleId);
     if (!own.some((c) => c.assessmentTypeCode === 'pretest')) add(`${name} nemá pretest.`, target);
     if (!own.some((c) => c.assessmentTypeCode !== 'pretest')) add(`${name} nemá procvičování ani test modulu.`, target);
-    for (const c of own.filter(noQuestions)) {
-      add(`${name}: formát „${formatName(c.assessmentTypeCode)}“ nemá žádné otázky.`, target);
+    for (const c of own) {
+      const missing = missingContent(c);
+      if (missing) add(`${name}: formát „${formatName(c.assessmentTypeCode)}“ ${missing}.`, target);
     }
   }
 
   if (configs) {
     const final = configs.filter((c) => c.context === 'course_final');
     if (final.length === 0) add('Kurz nemá závěrečný test.', 'final');
-    for (const c of final.filter(noQuestions)) {
-      add(`Závěrečný test: formát „${formatName(c.assessmentTypeCode)}“ nemá žádné otázky.`, 'final');
+    for (const c of final) {
+      const missing = missingContent(c);
+      if (missing) add(`Závěrečný test: formát „${formatName(c.assessmentTypeCode)}“ ${missing}.`, 'final');
     }
   }
 

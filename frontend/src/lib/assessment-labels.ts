@@ -12,6 +12,9 @@ const FORMAT_NAMES: Record<string, string> = {
   closed_questions_ai: 'Uzavřené otázky generované AI',
   open_question_ai: 'Otevřené otázky generované AI',
   socratic_dialog_ai: 'Sokratovský dialog AI',
+  socratic_dialog: 'Sokratovský dialog',
+  // Frontend ho zatím neumí (FormatCards ho lektorovi nenabízí), jen kvůli názvu u starších konfigurací
+  matching: 'Přiřazování',
 };
 
 export function formatName(code: string): string {
@@ -19,14 +22,19 @@ export function formatName(code: string): string {
 }
 
 // Formaty, ve kterých student odpověd píše, v ostatních vybírá z možností
-const TYPED_FORMATS = new Set(['open_question_ai', 'socratic_dialog_ai']);
+const TYPED_FORMATS = new Set(['open_question_ai', 'socratic_dialog_ai', 'socratic_dialog']);
+
+// Sokratovský dialog: AI vybírá téma (socratic_dialog_ai), nebo ho zadá lektor (socratic_dialog)
+export function isSocraticFormat(code: string): boolean {
+  return code === 'socratic_dialog_ai' || code === 'socratic_dialog';
+}
 
 export function isTypedFormat(code: string): boolean {
   return TYPED_FORMATS.has(code);
 }
 
-// Formáty, jejichž otázky vygeneruje AI až při spuštění session
-const AI_FORMATS = new Set(['closed_questions_ai', 'open_question_ai', 'socratic_dialog_ai']);
+// Formáty, jejichž otázky vygeneruje AI až při spuštění session (u socratic_dialog jen ty po první)
+const AI_FORMATS = new Set(['closed_questions_ai', 'open_question_ai', 'socratic_dialog_ai', 'socratic_dialog']);
 
 export function isAiFormat(code: string): boolean {
   return AI_FORMATS.has(code);
@@ -60,6 +68,16 @@ export function aiFormatDescription(code: string, settings: AssessmentFormatSett
       return `Tady student vede s AI rozhovor nad obsahem ${scope === 'course' ? 'celého kurzu' : 'modulu'}: `
         + `${turns} ${czechPlural(max, 'kolo', 'kola', 'kol')} otázek a odpovědí. `
         + 'Otázky AI klade podle předchozích odpovědí a průběžně hodnotí, jak student látce rozumí.';
+    }
+    case 'socratic_dialog': {
+      const min = settings?.minTurns ?? 3;
+      const max = settings?.maxTurns ?? 5;
+      const turns = min === max ? `${max}` : `${min}–${max}`;
+      const topic = settings?.topic?.trim();
+      return `Tady student vede s AI rozhovor${topic ? ` na téma „${topic}“` : ''}: `
+        + `${turns} ${czechPlural(max, 'kolo', 'kola', 'kol')} otázek a odpovědí. `
+        + 'Začne vaší první otázkou, další AI klade podle předchozích odpovědí '
+        + `nad obsahem ${scope === 'course' ? 'celého kurzu' : 'modulu'} a průběžně hodnotí, jak student látce rozumí.`;
     }
     default:
       return 'Tady student dostane otázky, které vygeneruje AI, až formát spustí.';

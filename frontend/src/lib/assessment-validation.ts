@@ -1,9 +1,14 @@
 import type { ClosedQuestionItem, PretestSettings } from '@/api';
 import type { AssessmentFormatSettings } from './api-client';
+import { isSocraticFormat } from './assessment-labels';
 
 // Meze odpovídají schématům na backendu (assessments/*/schemas.py)
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
+
+// Meze SocraticDialogSettings (topic, first_question)
+export const MAX_TOPIC_LENGTH = 200;
+export const MAX_FIRST_QUESTION_LENGTH = 500;
 
 export function emptyClosedQuestion(optionCount = 3): ClosedQuestionItem {
   return { question: '', options: Array.from({ length: optionCount }, () => ''), correctIndex: 0 };
@@ -83,7 +88,7 @@ export function socraticTurnsToPass(s: AssessmentFormatSettings): number | null 
 
 // Nastavení, se kterým formát nejde splnit ani samými nejlepšími odpověďmi
 export function unpassableErrors(code: string, s: AssessmentFormatSettings): string[] {
-  if (code !== 'socratic_dialog_ai') return [];
+  if (!isSocraticFormat(code)) return [];
   const turnsToPass = socraticTurnsToPass(s);
   if (turnsToPass === null) return [];
   if (turnsToPass > 10) {
@@ -106,7 +111,13 @@ export function formatSettingsErrors(code: string, s: AssessmentFormatSettings):
   if (code === 'closed_questions_ai' && !isWholeInRange(s.questionCount, 1, 20)) {
     errors.push('Počet otázek musí být 1–20');
   }
-  if (code === 'socratic_dialog_ai') {
+  if (code === 'socratic_dialog') {
+    if ((s.topic ?? '').trim().length > MAX_TOPIC_LENGTH) errors.push(`Téma může mít nejvýš ${MAX_TOPIC_LENGTH} znaků`);
+    if ((s.firstQuestion ?? '').trim().length > MAX_FIRST_QUESTION_LENGTH) {
+      errors.push(`První otázka může mít nejvýš ${MAX_FIRST_QUESTION_LENGTH} znaků`);
+    }
+  }
+  if (isSocraticFormat(code)) {
     const min = s.minTurns;
     const max = s.maxTurns;
     if (!isWholeInRange(min, 1, 10)) errors.push('Nejmenší počet kol musí být 1–10');
@@ -128,6 +139,10 @@ export function formatFinishErrors(code: string, s: AssessmentFormatSettings): s
   const errors = formatSettingsErrors(code, s);
   if (code === 'closed_questions' && (s.questions ?? []).length === 0) {
     errors.push('Přidejte aspoň jednu otázku');
+  }
+  if (code === 'socratic_dialog') {
+    if (!(s.topic ?? '').trim()) errors.push('Chybí téma rozhovoru');
+    if (!(s.firstQuestion ?? '').trim()) errors.push('Chybí první otázka');
   }
   return errors;
 }
@@ -151,5 +166,9 @@ export function normalizePretest(p: PretestSettings): PretestSettings {
 }
 
 export function normalizeFormatSettings(s: AssessmentFormatSettings): AssessmentFormatSettings {
-  return s.questions ? { ...s, questions: s.questions.map(trimClosed) } : s;
+  const next = { ...s };
+  if (s.questions) next.questions = s.questions.map(trimClosed);
+  if (s.topic !== undefined) next.topic = s.topic.trim();
+  if (s.firstQuestion !== undefined) next.firstQuestion = s.firstQuestion.trim();
+  return next;
 }
