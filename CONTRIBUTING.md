@@ -61,14 +61,17 @@ make update-settings                       # všechny klíče
 make update-settings KEYS=course_planner   # jen vybrané
 ```
 
-Pozor: přepíše i úpravy, které superadmin udělal v administraci.
+Pozor: přepíše i ruční úpravy přímo v DB. Přes administraci se nastavení měnit nedá, superadmin ho jen čte.
 
 ## CI
 
 | Workflow | Kdy běží | Co dělá |
 | --- | --- | --- |
 | `check_backend_lint.yml` | push do `dev` | `ruff` nad `backend/` |
-| `check_frotend_audit.yml` | push do `dev`, PR do `dev`/`main` | `npm audit` frontendu |
+| `check_frontend_lint.yml` | push do `dev`, PR do `dev`/`main` | `eslint` frontendu (jen report, build neshodí) |
+| `osv-scanner.yml` | push do `dev`, PR do `dev`/`main`, každé pondělí | Známé zranitelnosti v `backend/uv.lock` a `frontend/package-lock.json`. PR selže jen na nově přidané. |
+| `e2e.yml` | PR do `main`, ručně | Celý stack (`compose.yml` + `compose.e2e.yml`) a Playwright testy z `qa/` |
+| `refresh-course-manual.yml` | ručně | Claude Code + Playwright MCP obnoví screenshoty v `docs/manuals/jak-vytvorit-kurz/` a otevře PR do `dev` |
 
 ## Dokumentace modulů
 
