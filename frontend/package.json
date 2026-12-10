@@ -24,7 +24,7 @@
     "@tiptap/starter-kit": "^3.31.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.555.0",
     "motion": "^12.38.0",
@@ -41,8 +41,8 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.6",
-    "@openapitools/openapi-generator-cli": "^2.42.2",
-    "@tailwindcss/postcss": "^4",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
+    "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.0",
     "@types/react": "^19",
@@ -50,7 +50,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.4",
     "shadcn": "^4.16.1",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.1.18",
     "typescript": "^5"
   },
   "overrides": {
@@ -60,6 +60,10 @@
     "basic-ftp": "^6.2.4",
     "@ts-morph/common": {
       "minimatch": "^11.0.1"
+    },
+    "eslint-config-next": {
+      "@typescript-eslint/eslint-plugin": "^8.0.0",
+      "@typescript-eslint/parser": "^8.0.0"
     }
   }
 }

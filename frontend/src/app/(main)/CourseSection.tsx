@@ -2,7 +2,7 @@
 
 import { CatalogSelect, CourseCard, CourseRow, Button, Input } from "@/components/ui";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui-kit/segmented-control";
-import { LynxMascotUnplugged } from "@/components/layout/LynxMascotUnplugged";
+// import { LynxMascotUnplugged } from "@/components/layout/LynxMascotUnplugged";
 import { getCourses, getMyEnrollments, getCourseBlocks, getCourseSubjects } from "@/lib/api-client";
 import { MyEnrollment, CourseBlock, CourseSubject, Course } from "@/api";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -371,7 +371,10 @@ export default function CourseSection() {
               transition={{ duration: 0.3 }}
               className="flex flex-col items-center gap-6 rounded-2xl border border-border bg-card px-6 py-10 text-center shadow-sm sm:flex-row sm:gap-10 sm:px-12 sm:text-left"
             >
-              <LynxMascotUnplugged className="h-auto w-24 shrink-0 sm:w-28" />
+              {
+                // Postavicka rysa docasne zakomentovana
+                // <LynxMascotUnplugged className="h-auto w-24 shrink-0 sm:w-28" />
+              }
               <div>
                 <p className="text-sm font-semibold text-destructive">Kurzy se nepodařilo načíst</p>
                 <h3 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">{ERROR_COPY[errorKind].title}</h3>

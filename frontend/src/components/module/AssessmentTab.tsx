@@ -1,7 +1,7 @@
 'use client';
 
 import type { ModuleProgressItem } from '@/api';
-import { isTypedFormat } from '@/lib/assessment-labels';
+// import { isTypedFormat } from '@/lib/assessment-labels';
 import { Button } from '@/components/ui';
 import { ModuleCompletedCard } from './ModuleCompletedCard';
 import { AssessmentSteps } from './AssessmentSteps';
@@ -55,11 +55,12 @@ export default function AssessmentTab({
           label="Závěrečný milník"
           title="Test modulu"
           headingLevel={3}
-          note={
-            !moduleProgress.completed && tests.some((t) => isTypedFormat(t.assessmentTypeCode))
-              ? 'Psané odpovědi pište vlastními slovy, vložit text nejde.'
-              : undefined
-          }
+          // Dočasně vypnuto spolu s blokováním schránky v TypedAnswerTextarea.
+          // note={
+          //   !moduleProgress.completed && tests.some((t) => isTypedFormat(t.assessmentTypeCode))
+          //     ? 'Psané odpovědi pište vlastními slovy, vložit text nejde.'
+          //     : undefined
+          // }
         >
           <AssessmentSteps
             courseId={courseId}

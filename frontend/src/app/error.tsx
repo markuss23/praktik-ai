@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, RotateCw } from 'lucide-react';
-import { LynxMascotUnplugged } from '@/components/layout/LynxMascotUnplugged';
+// import { LynxMascotUnplugged } from '@/components/layout/LynxMascotUnplugged';
 import { buttonVariants } from '@/components/ui-kit/button';
 import { ROUTES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -105,7 +105,10 @@ export default function ErrorPage({
               className="absolute top-[34%] -right-[18%] hidden size-[150px] rounded-full border-[1.5px] border-[#298E86] opacity-[0.32] lg:block"
             />
 
-            <LynxMascotUnplugged className="relative h-auto w-full" />
+            {
+              // Postavicka rysa docasne zakomentovana
+              // <LynxMascotUnplugged className="relative h-auto w-full" />
+            }
 
             {/* Bublina = motiv citace z „O projektu", roh míří k rysovi. */}
             <p

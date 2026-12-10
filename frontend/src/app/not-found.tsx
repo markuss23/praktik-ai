@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { Footer, Header } from '@/components/layout';
-import { LynxMascotSearching } from '@/components/layout/LynxMascotSearching';
+// import { LynxMascotSearching } from '@/components/layout/LynxMascotSearching';
 import { buttonVariants } from '@/components/ui-kit/button';
 import { ROUTES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -79,7 +79,10 @@ export default function NotFound() {
               className="absolute top-[34%] -right-[18%] hidden size-[150px] rounded-full border-[1.5px] border-[#298E86] opacity-[0.32] lg:block"
             />
 
-            <LynxMascotSearching className="relative h-auto w-full" />
+            {
+              // Postavicka rysa docasne zakomentovana
+              // <LynxMascotSearching className="relative h-auto w-full" />
+            }
 
             {/* Otazníky kolem hlavy — jen dekorace. */}
             <span
