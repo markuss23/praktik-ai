@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from api import models
 from api.authorization import validate_owner_or_superadmin, validate_ownership
 from api.enums import AssessmentContext, AssessmentSessionStatus
-from api.src.agents.typing_guard import typed_too_fast
+# Dočasně vypnuto: kontrola rychlosti psaní (viz submit_answer níž).
+# from api.src.agents.typing_guard import typed_too_fast
 from api.src.common.utils import (
     assert_course_open_for_students,
     check_enrollment,
@@ -317,24 +318,27 @@ async def submit_answer(
 
     fmt = get_format(session.course_assessment.assessment_type_code)
 
-    # Psanou odpověď vzniklou nereálně rychle (vložený text) odmítneme dřív,
-    # než se pokus započítá a zavolá se AI. Čas běží od startu session,
-    # u dalšího pokusu od toho předchozího (každý mění state -> updated_at).
-    typed = getattr(fmt, "TYPED_ANSWER", False)
-    if callable(typed):
-        typed = typed(fmt.State.model_validate(session.state))
-    if typed and typed_too_fast(
-        previous=session.state.get("last_answer", ""),
-        current=answer,
-        since=session.updated_at,
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Odpověď vznikla rychleji, než je možné ji napsat. V testu je potřeba "
-                "odpověď napsat vlastními slovy — pokus se nezapočítal."
-            ),
-        )
+    # DOČASNĚ VYPNUTO: kontrola rychlosti psaní (vkládání do odpovědí je povolené,
+    # blokování schránky je zakomentované i na frontendu v TypedAnswerTextarea).
+    # Pro zapnutí odkomentovat tento blok a import typed_too_fast nahoře.
+    # # Psanou odpověď vzniklou nereálně rychle (vložený text) odmítneme dřív,
+    # # než se pokus započítá a zavolá se AI. Čas běží od startu session,
+    # # u dalšího pokusu od toho předchozího (každý mění state -> updated_at).
+    # typed = getattr(fmt, "TYPED_ANSWER", False)
+    # if callable(typed):
+    #     typed = typed(fmt.State.model_validate(session.state))
+    # if typed and typed_too_fast(
+    #     previous=session.state.get("last_answer", ""),
+    #     current=answer,
+    #     since=session.updated_at,
+    # ):
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail=(
+    #             "Odpověď vznikla rychleji, než je možné ji napsat. V testu je potřeba "
+    #             "odpověď napsat vlastními slovy — pokus se nezapočítal."
+    #         ),
+    #     )
 
     cfg = parse_settings(
         session.course_assessment.assessment_type_code,

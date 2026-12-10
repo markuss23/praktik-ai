@@ -28,7 +28,7 @@ import { ModuleMaterialsCard } from '@/components/module/ModuleMaterialsCard';
 import { MindMapViewDialog } from '@/components/module/MindMapDialog';
 import { useAssessmentContents, type AssessmentContents } from '@/hooks/useCourseAssessments';
 import type { CourseAssessmentConfig } from '@/lib/api-client';
-import { isTypedFormat } from '@/lib/assessment-labels';
+// import { isTypedFormat } from '@/lib/assessment-labels';
 import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 
 // Co náhled z kurzu a modulů potřebuje 
@@ -857,11 +857,12 @@ function TestPreview({ tests, done, onPassed, completedCard }: TestPreviewProps)
           label="Závěrečný milník"
           title="Test modulu"
           headingLevel={3}
-          note={
-            !done && assessment.some((t) => isTypedFormat(t.assessmentTypeCode))
-              ? 'Psané odpovědi pište vlastními slovy, vložit text nejde.'
-              : undefined
-          }
+          // Dočasně vypnuto spolu s blokováním schránky v TypedAnswerTextarea.
+          // note={
+          //   !done && assessment.some((t) => isTypedFormat(t.assessmentTypeCode))
+          //     ? 'Psané odpovědi pište vlastními slovy, vložit text nejde.'
+          //     : undefined
+          // }
         >
           <PreviewAssessmentSteps configs={assessment} />
         </MilestoneCard>

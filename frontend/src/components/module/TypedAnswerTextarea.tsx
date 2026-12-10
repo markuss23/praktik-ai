@@ -1,20 +1,26 @@
 'use client';
 
-import { useCallback, useId, useRef, useState } from 'react';
+// import { useCallback, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Textarea } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-// Odpověď v testu se jen píše. Víc znaků najednou než slovo z našeptávače
-// nebo opravy překlepu = vložený text (schránka mobilní klávesnice,
-// rozšíření prohlížeče, automatické vyplnění). Serverová kontrola rychlosti
-// psaní (typing_guard.py) je pojistka pro obejití v prohlížeči.
-const MAX_INSERT_CHARS = 30;
-const BLOCKED_INPUT_TYPES = new Set([
-  'insertFromPaste',
-  'insertFromPasteAsQuotation',
-  'insertFromDrop',
-  'insertFromYank',
-]);
+// DOČASNĚ VYPNUTO: blokování kopírování a vkládání. Pro zapnutí odkomentovat
+// řádky označené "clipboard guard" (a vrátit import výš i poznámky "vložit
+// text nejde" v AssessmentTab a StudentPreview).
+
+// clipboard guard:
+// // Odpověď v testu se jen píše. Víc znaků najednou než slovo z našeptávače
+// // nebo opravy překlepu = vložený text (schránka mobilní klávesnice,
+// // rozšíření prohlížeče, automatické vyplnění). Serverová kontrola rychlosti
+// // psaní (typing_guard.py) je pojistka pro obejití v prohlížeči.
+// const MAX_INSERT_CHARS = 30;
+// const BLOCKED_INPUT_TYPES = new Set([
+//   'insertFromPaste',
+//   'insertFromPasteAsQuotation',
+//   'insertFromDrop',
+//   'insertFromYank',
+// ]);
 
 interface TypedAnswerTextareaProps {
   value: string;
@@ -45,56 +51,60 @@ export function TypedAnswerTextarea({
   const noteId = useId();
   // Pokus o kopírování/vložení — ukáže se vysvětlení, proč se nic nestalo.
   const [clipboardBlocked, setClipboardBlocked] = useState(false);
-  const blockClipboard = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    setClipboardBlocked(true);
-  };
-  // Undo/redo smí vrátit i delší, dřív napsaný úsek — onChange ho pak nebere jako vložení.
-  const allowLongChangeRef = useRef(false);
-  // Nativní `beforeinput` zná typ vstupu (vložení, přetažení…) a dá se zrušit
-  // dřív, než se text vůbec objeví. Callback ref vrací úklid (React 19).
-  const guardAnswerInput = useCallback((el: HTMLTextAreaElement | null) => {
-    if (!el) return;
-    const onBeforeInput = (e: InputEvent) => {
-      if (e.inputType.startsWith('history')) {
-        allowLongChangeRef.current = true;
-        return;
-      }
-      const inserted = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
-      if (BLOCKED_INPUT_TYPES.has(e.inputType) || inserted.length > MAX_INSERT_CHARS) {
-        e.preventDefault();
-        setClipboardBlocked(true);
-      }
-    };
-    el.addEventListener('beforeinput', onBeforeInput);
-    return () => el.removeEventListener('beforeinput', onBeforeInput);
-  }, []);
+  // clipboard guard:
+  // const blockClipboard = (e: React.SyntheticEvent) => {
+  //   e.preventDefault();
+  //   setClipboardBlocked(true);
+  // };
+  // // Undo/redo smí vrátit i delší, dřív napsaný úsek — onChange ho pak nebere jako vložení.
+  // const allowLongChangeRef = useRef(false);
+  // // Nativní `beforeinput` zná typ vstupu (vložení, přetažení…) a dá se zrušit
+  // // dřív, než se text vůbec objeví. Callback ref vrací úklid (React 19).
+  // const guardAnswerInput = useCallback((el: HTMLTextAreaElement | null) => {
+  //   if (!el) return;
+  //   const onBeforeInput = (e: InputEvent) => {
+  //     if (e.inputType.startsWith('history')) {
+  //       allowLongChangeRef.current = true;
+  //       return;
+  //     }
+  //     const inserted = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
+  //     if (BLOCKED_INPUT_TYPES.has(e.inputType) || inserted.length > MAX_INSERT_CHARS) {
+  //       e.preventDefault();
+  //       setClipboardBlocked(true);
+  //     }
+  //   };
+  //   el.addEventListener('beforeinput', onBeforeInput);
+  //   return () => el.removeEventListener('beforeinput', onBeforeInput);
+  // }, []);
 
   return (
     <>
       <Textarea
-        ref={guardAnswerInput}
+        // clipboard guard:
+        // ref={guardAnswerInput}
         value={value}
         onChange={(e) => {
           const next = e.target.value;
-          const allowLong = allowLongChangeRef.current;
-          allowLongChangeRef.current = false;
-          // Poslední pojistka: změna, kterou nevyvolal uživatel (skript,
-          // rozšíření), nebo skok o víc znaků, než se dá napsat jedním
-          // úhozem (vložení, které beforeinput zrušit nejde — IME,
-          // mobilní klávesnice). Řízené pole pak React vrátí na původní text.
-          if (!e.nativeEvent.isTrusted || (!allowLong && next.length - value.length > MAX_INSERT_CHARS)) {
-            setClipboardBlocked(true);
-            return;
-          }
+          // clipboard guard:
+          // const allowLong = allowLongChangeRef.current;
+          // allowLongChangeRef.current = false;
+          // // Poslední pojistka: změna, kterou nevyvolal uživatel (skript,
+          // // rozšíření), nebo skok o víc znaků, než se dá napsat jedním
+          // // úhozem (vložení, které beforeinput zrušit nejde — IME,
+          // // mobilní klávesnice). Řízené pole pak React vrátí na původní text.
+          // if (!e.nativeEvent.isTrusted || (!allowLong && next.length - value.length > MAX_INSERT_CHARS)) {
+          //   setClipboardBlocked(true);
+          //   return;
+          // }
           onChange(next);
           setClipboardBlocked(false);
         }}
-        onPaste={blockClipboard}
-        onCopy={blockClipboard}
-        onCut={blockClipboard}
-        onDrop={blockClipboard}
-        onDragStart={blockClipboard}
+        // clipboard guard:
+        // onPaste={blockClipboard}
+        // onCopy={blockClipboard}
+        // onCut={blockClipboard}
+        // onDrop={blockClipboard}
+        // onDragStart={blockClipboard}
         onKeyDown={onKeyDown}
         aria-label={ariaLabel}
         aria-describedby={clipboardBlocked ? noteId : undefined}
