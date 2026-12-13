@@ -55,7 +55,12 @@ convention = "google"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+addopts = ["--strict-markers"]
+markers = [
+    "integration: API testy proti test DB (backend/tests/), bez DB se přeskočí",
+]
