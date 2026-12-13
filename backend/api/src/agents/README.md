@@ -114,7 +114,7 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 - Podcast, myšlenková mapa i kartičky čtou jen první learn block modulu (`next(iter(module.learn_blocks))`).
 - Podcast: modul bez obsahu learn blocku se zjistí až v background tasku. Progress skončí `failed`, POST vrací normálně průběh.
 - Myšlenková mapa: `assert_course_editable` (400). Modul bez obsahu learn blocku = 400. Nepoužitelný výstup AI (`ValueError`) = 502, nic se neuloží. Strom se uloží do `module.mindmap` a přepíše starý.
-- Kartičky: stejné kontroly jako myšlenková mapa (400, 502). Kartičky, které neprojdou `is_bad_card`, se vyřadí. Když nezbude žádná, je to 502. Sada se uloží do `module.flashcards` a přepíše starou.
+- Kartičky: stejné kontroly jako myšlenková mapa (400, 502). Kartičky, které neprojdou `is_bad_card`, se vyřadí. Zbylé ohodnotí LLM soudce: vadné přeformuluje, nebo vyřadí. Když nezbude žádná, je to 502. Selhání soudce generování neshodí. Sada se uloží do `module.flashcards` a přepíše starou.
 - Embeddingy jen pro kurz ve stavu `approved`, jinak 400.
 - Mentor chat jen v aktivním kurzu ve stavu `approved` nebo `archived`, jinak 400.
 - Mentor chat: `scope=module` potřebuje `learn_block_id`, `scope=course` stačí `course_id`. Chybějící ID = 400. Learn block z jiného kurzu = 400.

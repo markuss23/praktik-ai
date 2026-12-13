@@ -37,3 +37,49 @@ def is_bad_card(card: Flashcard) -> bool:
     """True = kartička porušuje pravidla (odkaz na zdroj, ano/ne, spojená otázka)."""
     q = card.question.strip()
     return bool(_SOURCE_REF.search(q) or _YES_NO.search(q) or _COMPOUND.search(q))
+
+
+class CardVerdict(BaseModel):
+    """Hodnocení jedné kartičky LLM soudcem podle rubriky (Wozniak, Matuschak)."""
+
+    index: int = Field(description="Číslo hodnocené kartičky ze vstupu.")
+    true_to_source: bool = Field(description="Odpověď je pravdivá a opravdu je v obsahu modulu.")
+    atomic: bool = Field(description="Kartička nese jeden fakt.")
+    unambiguous: bool = Field(description="Otázka má jednu jednoznačnou odpověď.")
+    context_free: bool = Field(
+        description="Otázka dává smysl bez textu modulu: žádný odkaz na zdroj ani postavy z příkladu."
+    )
+    concise_answer: bool = Field(description="Odpověď je pár slov, nejvýš jedna věta.")
+    not_guessable: bool = Field(description="Odpověď nejde uhodnout ze samotné otázky.")
+    key_idea: bool = Field(description="Kartička nese klíčovou myšlenku modulu, ne kuriozitu.")
+    rewrite: Flashcard | None = Field(
+        description="Opravená kartička, která splní všechna kritéria. Null, když kartička projde, "
+        "nebo když je nepravdivá či nepodstatná."
+    )
+
+    def passes(self) -> bool:
+        return all(
+            (self.true_to_source, self.atomic, self.unambiguous, self.context_free,
+             self.concise_answer, self.not_guessable, self.key_idea)
+        )
+
+
+class JudgeResult(BaseModel):
+    verdicts: list[CardVerdict] = Field(description="Jeden verdikt pro každou kartičku ze vstupu.")
+
+
+def apply_verdicts(cards: list[Flashcard], verdicts: list[CardVerdict]) -> list[Flashcard]:
+    """Kartička projde, nebo ji nahradí přepis soudce, jinak se vyřadí.
+
+    Nepravdivou nebo nepodstatnou kartičku přepis nezachrání. Přepis musí projít i `is_bad_card`.
+    Kartička bez verdiktu zůstane (prošla už regexem).
+    """
+    by_index = {v.index: v for v in verdicts}
+    result = []
+    for i, card in enumerate(cards, start=1):
+        v = by_index.get(i)
+        if v is None or v.passes():
+            result.append(card)
+        elif v.true_to_source and v.key_idea and v.rewrite and not is_bad_card(v.rewrite):
+            result.append(v.rewrite)
+    return result

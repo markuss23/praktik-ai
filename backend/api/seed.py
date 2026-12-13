@@ -868,6 +868,14 @@ SYSTEM_SETTINGS: list[dict[str, str]] = [
         "prompt": "",
         "description": "LLM, které z obsahu modulu vytvoří kartičky otázka/odpověď na opakování.",
     },
+    {
+        "key": "module_flashcards_judge",
+        "name": "Kartičky modulu – soudce",
+        "model": "claude-sonnet-5",
+        # Prompt je v agents/flashcards_generator/judge_prompt.md
+        "prompt": "",
+        "description": "LLM soudce, který kartičky hodnotí podle rubriky a vadné přeformuluje nebo vyřadí.",
+    },
 ]
 
 ASSESSMENT_TYPES: list[dict] = [
