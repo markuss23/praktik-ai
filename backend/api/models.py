@@ -902,6 +902,8 @@ class Module(TimestampMixin, SoftDeleteMixin, Base):
     image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Myšlenková mapa {root, branches: [{label, children}]} generovaná AI; None = není.
     mindmap: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Kartičky {cards: [{question, answer}]} generované AI; None = nejsou.
+    flashcards: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     course: Mapped[Course] = relationship(back_populates="modules")
 

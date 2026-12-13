@@ -1,6 +1,7 @@
 from datetime import datetime
 from pydantic import Field, computed_field
 
+from agents.flashcards_generator.schemas import Flashcards
 from agents.mindmap_generator.schemas import MindMap, to_mermaid
 from api.src.common.schemas import ORMModel
 from api.src.activities.schemas import LearnBlock
@@ -53,6 +54,9 @@ class Module(ModuleBase):
     )
     mindmap: MindMap | None = Field(
         default=None, description="Myšlenková mapa (strom); None = modul ji nemá."
+    )
+    flashcards: Flashcards | None = Field(
+        default=None, description="Kartičky otázka/odpověď; None = modul je nemá."
     )
 
     @computed_field(description="Myšlenková mapa jako mermaid `mindmap`; None = není.")

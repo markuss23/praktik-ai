@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+from agents.flashcards_generator.schemas import Flashcards
 from agents.mindmap_generator.schemas import MindMap
 
 
@@ -92,6 +93,12 @@ class GenerateMindmapResponse(BaseModel):
 
     mindmap: MindMap = Field(..., description="Strom myšlenkové mapy")
     mindmap_mermaid: str = Field(..., description="Text pro mermaid `mindmap`")
+
+
+class GenerateFlashcardsResponse(BaseModel):
+    """Vygenerované kartičky modulu (už uložené k modulu)."""
+
+    flashcards: Flashcards = Field(..., description="Sada kartiček otázka/odpověď")
 
 
 class ActiveImageGeneration(BaseModel):

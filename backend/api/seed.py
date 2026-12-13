@@ -860,6 +860,14 @@ SYSTEM_SETTINGS: list[dict[str, str]] = [
         "prompt": "",
         "description": "LLM, které z obsahu modulu vytvoří strom myšlenkové mapy (vykresluje se jako mermaid mindmap).",
     },
+    {
+        "key": "module_flashcards",
+        "name": "Kartičky modulu",
+        "model": "claude-sonnet-5",
+        # Prompt je v agents/flashcards_generator/prompt.md
+        "prompt": "",
+        "description": "LLM, které z obsahu modulu vytvoří kartičky otázka/odpověď na opakování.",
+    },
 ]
 
 ASSESSMENT_TYPES: list[dict] = [
