@@ -71,3 +71,31 @@ Pozor: efekty z výzkumu jsou podmíněné, zdroje samy upozorňují, že nefung
 - Čtení reportu: `Stmts` = spustitelné příkazy, `Miss` = nespuštěné, `Cover` = podíl spuštěných.
 - Pozor: procento je nadsazené. Do pokrytí se počítá i import modulu (`import`, `def`, `class`). API testy naimportují celou aplikaci, takže soubor bez testů může mít 20–50 %. Smysluplný je sloupec `Missing` u testovaných souborů a vývoj v čase, ne absolutní číslo.
 - Práh (CI selže pod X %) zatím nezavádět. Případně jen „ratchet“: pokrytí nesmí klesnout.
+
+### Další testy
+
+Hotovo: infrastruktura (`backend/tests/conftest.py`), CI (`backend_tests.yml`) a API testy modulů (`backend/tests/test_modules.py`). Zbytek podle priority:
+
+**API testy** (`backend/tests/`, marker `integration`):
+
+1. **Kontrola auth u všech endpointů:** projít `app.routes` a každý endpoint mimo `public_router` bez přihlášení → 401. Chytí nový endpoint, kde se zapomene auth.
+2. **Kurzy (`courses`):** přechody stavů, editace jen v `draft`/`generated`/`edited` (400), cizí lektor 403, garant smí jen schvalovat.
+3. **Zápisy (`enrollments`):** zápis, odchod, viditelnost kurzu po odchodu.
+4. **Testy (`assessments`):** průchod session, skóre, `typed_too_fast`.
+5. **AI endpointy (`agents`):** s mockem LLM. Mindmapa a kartičky: 200 uloží, bez obsahu 400, `ValueError` 502. `generate_course` jen z `draft`/`failed`. `try_start` nespustí druhý běh.
+6. **AI rozpočet:** `ai_budget` 429 nad denním limitem role `user`, `optional_ai_budget` limit anonymních dotazů.
+
+**Unit testy** (vedle kódu, bez DB):
+
+1. `api/authorization.py`: kombinace vlastník / superadmin / garant (403 vs. projde).
+2. `api/src/common/utils.py`: `assert_course_editable` pro každý `Status`.
+3. Formáty testů v `api/src/assessments/*/`: `initial_state`, `view`, `evaluate_answer` (vzor `matching/test_matching.py`), formáty `*_ai` s mockem LLM.
+4. `api/src/agents/typing_guard.py`: hranice rychlosti psaní.
+5. `agents/mindmap_generator/schemas.py`: `to_mermaid` s nebezpečnými znaky.
+6. Agenti s jedním LLM voláním (`mindmap_generator`, `flashcards_generator`, `open_question_evaluator`): prázdný výstup → `ValueError`, selhání soudce kartiček → uloží se sada po regexu.
+
+**Potřebné fixtures:**
+
+- `fake_llm`: patch `create_chat_llm`, `with_structured_output().ainvoke()` vrátí připravený Pydantic výstup.
+- Mock klienta SeaweedFS.
+- Background tasky (`asyncio.create_task`) si otevírají vlastní `SessionLocal()` mimo transakci testu. Testovat proto přímo funkci tasku (např. `_run_podcast_generation`), ne čekat na běh na pozadí.

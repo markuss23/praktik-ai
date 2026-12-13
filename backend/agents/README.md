@@ -130,7 +130,7 @@ flowchart TD
 | `embedding_generator/` | `load_course_data` → `generate_embeddings` |
 | `podcast_generator/` | `load_context` → `write_script` → `synthesize`. Prompt scénáře v `prompt.md`. Modely z DB (`module_podcast_script`, `module_podcast_tts_model`), hlasy jsou konstanty v `nodes.py` (`marin`/`cedar`) |
 | `mindmap_generator/` | `service.py` (LLM volání), `schemas.py` (strom se 3 pevnými úrovněmi + `to_mermaid`, bez DB, importují ho i schémata API), `prompt.md` |
-| `flashcards_generator/` | `service.py` (generátor → `is_bad_card` → soudce `_judge`), `schemas.py` (`Flashcards`; `is_bad_card`: regex na odkaz na zdroj, otázku ano/ne a spojenou otázku; `CardVerdict`/`JudgeResult` = rubrika soudce; `apply_verdicts`; bez DB), `prompt.md`, `judge_prompt.md`, `test_flashcards.py` |
+| `flashcards_generator/` | `service.py` (generátor → `is_bad_card` → soudce `_judge`), `schemas.py` (`Flashcards`; `is_bad_card`: regex na odkaz na zdroj, otázku ano/ne a spojenou otázku; `CardVerdict`/`JudgeResult` = rubrika soudce; `apply_verdicts`; bez DB), `prompt.md`, `judge_prompt.md` |
 | `image_generator/` | společný graf `load_context` → `build_prompt` → `generate_image`; `course/` a `module/` dodají kontext a prompt; `prompt_template.py` = pevný styl |
 | `wiki/agent/` | `clone_or_pull_wiki` → `load_pages` → `generate_embeddings` |
 | `wiki/mentor/` | `query_vector_store` → `generate_answer` |
