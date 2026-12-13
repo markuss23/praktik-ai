@@ -74,22 +74,9 @@ Pozor: efekty z výzkumu jsou podmíněné, zdroje samy upozorňují, že nefung
 
 ### Další testy
 
-Hotovo: infrastruktura (`backend/tests/conftest.py`), CI (`backend_tests.yml`), API testy (`backend/tests/`: auth u všech endpointů, kurzy, moduly, zápisy, průchod testem, AI endpointy s mockem, AI rozpočet) a unit test `api/src/agents/typing_guard.py`.
+Hotovo: infrastruktura (`backend/tests/conftest.py`), CI (`backend_tests.yml`), API testy (`backend/tests/`) a unit testy vedle kódu: autorizace, `assert_course_editable`, všechny formáty testů (AI formáty s mockem), `typing_guard`, `to_mermaid` a agenti s jedním LLM voláním (sdílený mock `fake_llm` v `backend/agents/conftest.py`).
 
-**API testy, zbývá:**
+Zbývá:
 
 - `typed_too_fast` v `submit_answer` je dočasně vypnutý (zakomentovaný v `assessments/controllers.py`). Po zapnutí přidat API test: rychle vložená odpověď u formátu s `TYPED_ANSWER` = 400.
-
-**Unit testy** (vedle kódu, bez DB):
-
-1. `api/authorization.py`: kombinace vlastník / superadmin / garant (403 vs. projde).
-2. `api/src/common/utils.py`: `assert_course_editable` pro každý `Status`.
-3. Formáty testů v `api/src/assessments/*/`: `initial_state`, `view`, `evaluate_answer` (vzor `matching/test_matching.py`), formáty `*_ai` s mockem LLM.
-4. `agents/mindmap_generator/schemas.py`: `to_mermaid` s nebezpečnými znaky.
-5. Agenti s jedním LLM voláním (`mindmap_generator`, `flashcards_generator`, `open_question_evaluator`): prázdný výstup → `ValueError`, selhání soudce kartiček → uloží se sada po regexu.
-
-**Potřebné fixtures:**
-
-- `fake_llm`: patch `create_chat_llm`, `with_structured_output().ainvoke()` vrátí připravený Pydantic výstup.
-- Mock klienta SeaweedFS.
 - Background tasky (`asyncio.create_task`) si otevírají vlastní `SessionLocal()` mimo transakci testu. Testovat proto přímo funkci tasku (např. `_run_podcast_generation`), ne čekat na běh na pozadí.
