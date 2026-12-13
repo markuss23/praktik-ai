@@ -72,7 +72,6 @@ cd backend
 uv sync --group dev
 uv run pytest                        # vše; API testy potřebují běžící DB z compose.yml
 uv run pytest -m "not integration"   # jen unit testy, bez DB
-uv run pytest --cov=api --cov=agents --cov-report=term-missing
 ```
 
 - API testy si na serveru z `compose.yml` (`localhost:5433`) při každém běhu znovu vytvoří DB `praktikai_test`. Vývojovou DB nemění. Jméno a heslo berou z `.env`, host a port jde změnit přes `TEST_POSTGRES_HOST` a `TEST_POSTGRES_PORT`.
@@ -84,7 +83,7 @@ uv run pytest --cov=api --cov=agents --cov-report=term-missing
 
 | Workflow | Kdy běží | Co dělá |
 | --- | --- | --- |
-| `backend_tests.yml` | PR do `dev`/`main`, ručně | `pytest` backendu proti čisté Postgres DB (service `pgvector`), pokrytí jen jako přehled |
+| `backend_tests.yml` | PR do `dev`/`main`, ručně | `pytest` backendu proti čisté Postgres DB (service `pgvector`) |
 | `check_backend_lint.yml` | push do `dev` | `ruff` nad `backend/` |
 | `check_frontend_lint.yml` | push do `dev`, PR do `dev`/`main` | `eslint` frontendu (jen report, build neshodí) |
 | `osv-scanner.yml` | push do `dev`, PR do `dev`/`main`, každé pondělí | Známé zranitelnosti v `backend/uv.lock` a `frontend/package-lock.json`. PR selže jen na nově přidané. |

@@ -23,4 +23,4 @@ jobs:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v6
       - name: Spustit testy
-        run: cd backend && uv sync --group dev && uv run pytest --cov
+        run: cd backend && uv sync --group dev && uv run pytest

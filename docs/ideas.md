@@ -59,3 +59,15 @@ Pozor: efekty z výzkumu jsou podmíněné, zdroje samy upozorňují, že nefung
 - [Retrieval practice a spacing, přehled (PMC10950551)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10950551)
 - [Strategie učení, Cognitive Research (s41235-017-0087-y)](https://link.springer.com/article/10.1186/s41235-017-0087-y)
 - [CMU: Spaced practice](https://www.cmu.edu/teaching/resources/instructionalstrategies/activelearningstrategies/spacedopractice/)
+
+## Testy
+
+### Měření pokrytí kódu
+
+- Zatím se neměří, aby testy zůstaly jednoduché. Až testů přibude, dá se zapnout.
+- Postup:
+  - přidat `pytest-cov` do dev závislostí (`uv add --group dev pytest-cov`),
+  - v `.github/workflows/backend_tests.yml` spouštět `uv run pytest --cov=api --cov=agents --cov-report=term-missing`.
+- Čtení reportu: `Stmts` = spustitelné příkazy, `Miss` = nespuštěné, `Cover` = podíl spuštěných.
+- Pozor: procento je nadsazené. Do pokrytí se počítá i import modulu (`import`, `def`, `class`). API testy naimportují celou aplikaci, takže soubor bez testů může mít 20–50 %. Smysluplný je sloupec `Missing` u testovaných souborů a vývoj v čase, ne absolutní číslo.
+- Práh (CI selže pod X %) zatím nezavádět. Případně jen „ratchet“: pokrytí nesmí klesnout.
