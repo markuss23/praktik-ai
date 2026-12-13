@@ -13,8 +13,6 @@ PUBLIC = {
     ("GET", "/health"),
     ("GET", "/health/ready"),
     ("POST", "/api/v1/auth/token"),
-    # Bez tokenu dnes padá na TypeError (500), viz api/src/auth/routers.py
-    ("POST", "/api/v1/auth/sync"),
     ("GET", "/api/v1/courses"),
     ("GET", "/api/v1/courses/{course_id}"),
     ("GET", "/api/v1/courses/{course_id}/image/{filename}"),

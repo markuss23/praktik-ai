@@ -31,14 +31,15 @@ def endp_token(
 
 @router.post("/sync", operation_id="sync_user")
 def endp_sync(
-    token: Annotated[str, Depends(oauth2_bearer)],
+    token: Annotated[str | None, Depends(oauth2_bearer)],
     db: SessionSqlSessionDependency,
 ) -> UserResponse:
     """Called after PKCE login to sync user from Keycloak token to DB."""
-    user = auth.sync_user_from_token(token, db)
-    if user is None:
-        from fastapi import HTTPException
+    from fastapi import HTTPException
 
+    # oauth2_bearer má auto_error=False, bez hlavičky přijde None
+    user = auth.sync_user_from_token(token, db) if token else None
+    if user is None:
         raise HTTPException(status_code=401, detail="Token sync failed")
     return UserResponse.model_validate(user)
 
