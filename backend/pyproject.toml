@@ -29,6 +29,7 @@ dependencies = [
     "markitdown[docx,pdf,pptx,xls,xlsx]>=0.1.10",
     "pillow>=13.0.0",
     "websockets>=13,<16",
+    "orjson>=3.13.0",
 ]
 
 [tool.ruff]
