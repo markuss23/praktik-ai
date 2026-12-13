@@ -74,25 +74,19 @@ Pozor: efekty z výzkumu jsou podmíněné, zdroje samy upozorňují, že nefung
 
 ### Další testy
 
-Hotovo: infrastruktura (`backend/tests/conftest.py`), CI (`backend_tests.yml`) a API testy modulů (`backend/tests/test_modules.py`). Zbytek podle priority:
+Hotovo: infrastruktura (`backend/tests/conftest.py`), CI (`backend_tests.yml`), API testy (`backend/tests/`: auth u všech endpointů, kurzy, moduly, zápisy, průchod testem, AI endpointy s mockem, AI rozpočet) a unit test `api/src/agents/typing_guard.py`.
 
-**API testy** (`backend/tests/`, marker `integration`):
+**API testy, zbývá:**
 
-1. **Kontrola auth u všech endpointů:** projít `app.routes` a každý endpoint mimo `public_router` bez přihlášení → 401. Chytí nový endpoint, kde se zapomene auth.
-2. **Kurzy (`courses`):** přechody stavů, editace jen v `draft`/`generated`/`edited` (400), cizí lektor 403, garant smí jen schvalovat.
-3. **Zápisy (`enrollments`):** zápis, odchod, viditelnost kurzu po odchodu.
-4. **Testy (`assessments`):** průchod session, skóre, `typed_too_fast`.
-5. **AI endpointy (`agents`):** s mockem LLM. Mindmapa a kartičky: 200 uloží, bez obsahu 400, `ValueError` 502. `generate_course` jen z `draft`/`failed`. `try_start` nespustí druhý běh.
-6. **AI rozpočet:** `ai_budget` 429 nad denním limitem role `user`, `optional_ai_budget` limit anonymních dotazů.
+- `typed_too_fast` v `submit_answer` je dočasně vypnutý (zakomentovaný v `assessments/controllers.py`). Po zapnutí přidat API test: rychle vložená odpověď u formátu s `TYPED_ANSWER` = 400.
 
 **Unit testy** (vedle kódu, bez DB):
 
 1. `api/authorization.py`: kombinace vlastník / superadmin / garant (403 vs. projde).
 2. `api/src/common/utils.py`: `assert_course_editable` pro každý `Status`.
 3. Formáty testů v `api/src/assessments/*/`: `initial_state`, `view`, `evaluate_answer` (vzor `matching/test_matching.py`), formáty `*_ai` s mockem LLM.
-4. `api/src/agents/typing_guard.py`: hranice rychlosti psaní.
-5. `agents/mindmap_generator/schemas.py`: `to_mermaid` s nebezpečnými znaky.
-6. Agenti s jedním LLM voláním (`mindmap_generator`, `flashcards_generator`, `open_question_evaluator`): prázdný výstup → `ValueError`, selhání soudce kartiček → uloží se sada po regexu.
+4. `agents/mindmap_generator/schemas.py`: `to_mermaid` s nebezpečnými znaky.
+5. Agenti s jedním LLM voláním (`mindmap_generator`, `flashcards_generator`, `open_question_evaluator`): prázdný výstup → `ValueError`, selhání soudce kartiček → uloží se sada po regexu.
 
 **Potřebné fixtures:**
 

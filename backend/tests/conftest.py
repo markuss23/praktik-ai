@@ -98,7 +98,7 @@ def client(app, db):
     from fastapi.testclient import TestClient
 
     from api.database import get_sql
-    from api.dependencies import auth
+    from api.dependencies import auth, get_optional_user
 
     current = {"user": None}
 
@@ -116,6 +116,8 @@ def client(app, db):
 
     app.dependency_overrides[get_sql] = _get_sql
     app.dependency_overrides[auth.get_current_user] = _get_current_user
+    # Veřejné endpointy (detail kurzu, wiki chat): bez login_as anonym
+    app.dependency_overrides[get_optional_user] = lambda: current["user"]
     yield _Client(app)
     app.dependency_overrides.clear()
 
