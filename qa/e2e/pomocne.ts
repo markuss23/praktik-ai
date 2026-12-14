@@ -137,10 +137,8 @@ export async function splnitPretest(page: Page, modul = 1) {
 
 // Student otevře první modul kurzu z detailu kurzu (musí být do kurzu zapsán).
 export async function otevritPrvniModul(page: Page, nazevKurzu: string) {
-  await page.goto("/courses");
-  await page.getByRole("link", { name: new RegExp(nazevKurzu) }).first().click();
-  await expect(page.getByRole("heading", { name: nazevKurzu, level: 1 })).toBeVisible();
-  await page.locator('a[href^="/modules/"]').first().click();
+  await otevritKurz(page, nazevKurzu);
+  await page.getByRole("listitem").locator('a[href^="/modules/"]').first().click();
   await expect(page).toHaveURL(/\/modules\/\d+/);
 }
 
@@ -168,21 +166,22 @@ export function promenne(page: Page) {
   return [page.getByText(/^(Právě teď|před \d+.*)$/i), page.getByText(/Dotaz k modulu \d+/)];
 }
 
+// Karta katalogu je <a><article> – odkaz nemá přístupné jméno, hledá se podle nadpisu uvnitř.
 export function kartaKurzu(page: Page, nazev = KURZ_STUDENT) {
-  return page.getByRole("link", { name: new RegExp(nazev) }).first();
+  return page.getByRole("link").filter({ has: page.getByRole("heading", { name: nazev }) }).first();
 }
 
-// Detail kurzu z Přehledu kurzů.
+// Detail kurzu běhu přes ID z TS-LEC-016 – karta zapsaného kurzu v katalogu vede rovnou do modulu, ne na detail.
 export async function otevritKurz(page: Page, nazev = KURZ_STUDENT) {
-  await page.goto("/courses");
-  await kartaKurzu(page, nazev).click();
+  const { kurzId, kurz2Id } = nacistStav();
+  await page.goto(`/courses/${nazev === KURZ_2 ? kurz2Id : kurzId}`);
   await expect(page.getByRole("heading", { name: nazev, level: 1 })).toBeVisible();
 }
 
 // První modul ukázkového kurzu studenta (modul je splněný, všechny záložky jsou odemčené).
 export async function otevritModul1(page: Page) {
   await otevritKurz(page, KURZ_STUDENT);
-  await page.locator('a[href^="/modules/"]').first().click();
+  await page.getByRole("listitem").locator('a[href^="/modules/"]').first().click();
   await expect(page.getByRole("button", { name: /^Příručka/ })).toBeVisible({ timeout: 30_000 });
 }
 
