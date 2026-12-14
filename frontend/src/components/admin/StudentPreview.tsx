@@ -26,6 +26,8 @@ import { ModuleCompletedCard } from '@/components/module/ModuleCompletedCard';
 import { MilestoneCard } from '@/components/module/MilestoneCard';
 import { ModuleMaterialsCard } from '@/components/module/ModuleMaterialsCard';
 import { MindMapViewDialog } from '@/components/module/MindMapDialog';
+import { FlashcardsDialog } from '@/components/module/FlashcardsDialog';
+import { flashcardsOf } from '@/lib/module-materials';
 import { useAssessmentContents, type AssessmentContents } from '@/hooks/useCourseAssessments';
 import type { CourseAssessmentConfig } from '@/lib/api-client';
 // import { isTypedFormat } from '@/lib/assessment-labels';
@@ -38,7 +40,7 @@ export type PreviewCourse = Pick<
 >;
 export type PreviewModule = Pick<
   Module,
-  'moduleId' | 'title' | 'perex' | 'learnBlocks' | 'neuroPrinciples' | 'krauuCompetences' | 'bloomLevels' | 'podcastTranscript' | 'mindmap'
+  'moduleId' | 'title' | 'perex' | 'learnBlocks' | 'neuroPrinciples' | 'krauuCompetences' | 'bloomLevels' | 'podcastTranscript' | 'mindmap' | 'flashcards'
 >;
 
 type ModuleTab = 'prirucka' | 'procvicovani' | 'test';
@@ -528,6 +530,7 @@ function ModuleScreen({
   const currentBlock = learnBlocks[session.blockIndex];
   const isLastModule = moduleIndex >= moduleCount - 1;
   const [mapOpen, setMapOpen] = useState(false);
+  const [flashcardsOpen, setFlashcardsOpen] = useState(false);
 
   const switchTab = (tab: ModuleTab) => {
     onSessionChange((prev) => ({ ...prev, tab }));
@@ -630,13 +633,15 @@ function ModuleScreen({
               </div>
 
               {session.tab !== 'test' && (
-                // Podcast jde v nahledu prehrat, mapa ukaze nabidku u pojmu bez volani tutora
+                // Podcast jde v nahledu prehrat, mapa ukaze nabidku u pojmu bez volani tutora, karticky jdou otacet
                 <ModuleMaterialsCard
                   moduleId={module.moduleId}
                   moduleTitle={module.title}
                   podcastTranscript={module.podcastTranscript}
                   mindmap={module.mindmap}
+                  flashcards={module.flashcards}
                   onOpenMap={() => setMapOpen(true)}
+                  onOpenFlashcards={() => setFlashcardsOpen(true)}
                 />
               )}
 
@@ -750,6 +755,7 @@ function ModuleScreen({
       {module.mindmap && module.mindmap.branches.length > 0 && (
         <MindMapViewDialog preview open={mapOpen} onOpenChange={setMapOpen} map={module.mindmap} moduleTitle={module.title} />
       )}
+      <FlashcardsDialog open={flashcardsOpen} onOpenChange={setFlashcardsOpen} cards={flashcardsOf(module)} moduleTitle={module.title} />
     </div>
   );
 }
