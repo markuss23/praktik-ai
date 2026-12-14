@@ -4,18 +4,16 @@ import { snimek } from "../snimek";
 
 test("TS-NAV-005 Přehled a detail kurzu bez přihlášení (Návštěvník) @prirucka", async ({ page }) => {
   // Given: nepřihlášený návštěvník otevře Přehled kurzů
-  await page.goto("/courses");
-  await expect(page.getByRole("heading", { name: "Přehled kurzů" })).toBeVisible();
+  await page.goto("/kurzy");
+  await expect(page.getByRole("heading", { name: "Kurzy", level: 1 })).toBeVisible();
 
-  // Then: karta kurzu má obrázek, název, průběh „Nezapsán“ a tlačítko Zobrazit kurz
+  // Then: karta kurzu má název, stav „Nezapsáno“ a výzvu Zobrazit kurz
   const karta = kartaKurzu(page);
-  const obrazek = karta.getByRole("img").first();
   const nazev = karta.getByRole("heading", { name: KURZ_STUDENT });
-  const prubeh = karta.getByRole("progressbar");
-  const zobrazit = karta.getByRole("button", { name: "Zobrazit kurz" });
-  for (const prvek of [obrazek, nazev, prubeh, zobrazit]) await expect(prvek).toBeVisible();
-  await expect(karta).toContainText("Nezapsán");
-  await snimek(page, "navstevnik/02-katalog-kurzu.png", { region: karta, annotate: [obrazek, nazev, prubeh, zobrazit] });
+  const prubeh = karta.getByText("Nezapsáno");
+  const zobrazit = karta.getByText("Zobrazit kurz");
+  for (const prvek of [nazev, prubeh, zobrazit]) await expect(prvek).toBeVisible();
+  await snimek(page, "navstevnik/02-katalog-kurzu.png", { region: karta, annotate: [nazev, prubeh, zobrazit] });
 
   // When: otevře detail kurzu
   await karta.click();
