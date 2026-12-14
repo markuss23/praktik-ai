@@ -3,7 +3,7 @@ import { snimek } from "../snimek";
 
 test("TS-NAV-002 Hlavička a úvodní stránka (Návštěvník) @prirucka", async ({ page }) => {
   // Given: nepřihlášený návštěvník je na stránce aplikace
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   const hlavicka = page.getByRole("banner");
   const logo = hlavicka.getByRole("link", { name: "PRAKTIK-AI — úvodní stránka" });
   const menu = hlavicka.getByRole("navigation", { name: "Hlavní navigace" });
@@ -34,6 +34,6 @@ test("TS-NAV-002 Hlavička a úvodní stránka (Návštěvník) @prirucka", asyn
   await prozkoumat.click();
 
   // Then: otevře se Přehled kurzů
-  await expect(page).toHaveURL(/\/courses$/);
-  await expect(page.getByRole("heading", { name: "Přehled kurzů" })).toBeVisible();
+  await expect(page).toHaveURL(/\/kurzy$/);
+  await expect(page.getByRole("heading", { name: "Kurzy", level: 1 })).toBeVisible();
 });

@@ -11,24 +11,27 @@ const uzivatele = () => `${KC_URL}/admin/master/console/#/${KC_REALM}/users`;
 export async function kcPrihlasit(page: Page) {
   await page.goto(uzivatele());
   const jmeno = page.locator("#username");
-  await expect(jmeno.or(page.getByRole("heading", { name: "Users", level: 1 })).first()).toBeVisible({ timeout: 30_000 });
+  await expect(jmeno.or(page.getByRole("heading", { name: "Users", level: 1, exact: true })).first()).toBeVisible({ timeout: 30_000 });
   if (await jmeno.isVisible()) {
     await jmeno.fill(process.env.E2E_KC_ADMIN_NAME!);
     await page.locator("#password").fill(process.env.E2E_KC_ADMIN_PASSWORD!);
     await page.locator("#kc-login").click();
   }
-  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Users", level: 1, exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 // Vyhledá uživatele v seznamu; vrátí odkaz na jeho detail (nebo prázdný lokátor).
 async function najit(page: Page, login: string) {
   await page.goto(uzivatele());
-  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Users", level: 1, exact: true })).toBeVisible({ timeout: 30_000 });
   const hledat = page.getByPlaceholder("Search user");
-  await hledat.fill(login);
-  await hledat.press("Enter");
+  // pozdní načtení seznamu občas vymaže zadaný text – hledat znovu, dokud se neobjeví Reset
+  await expect(async () => {
+    await hledat.fill(login);
+    await hledat.press("Enter");
+    await expect(page.getByRole("button", { name: "Reset" })).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   // výsledek: tabulka, nebo „No search results“
-  await expect(page.getByRole("button", { name: "Reset" })).toBeVisible();
   await expect(page.getByRole("grid", { name: "Users" }).or(page.getByRole("heading", { name: "No search results" })).first()).toBeVisible();
   return page.getByRole("grid", { name: "Users" }).getByRole("link", { name: login, exact: true });
 }

@@ -23,7 +23,7 @@ const KROKY: [string, RegExp][] = [
   ["cyklus-5-oprava", /TS-LEC-(007|027)_/],
   ["cyklus-6-schvaleni", /TS-GAR-011_/],
   ["cyklus-7-publikace", /TS-(LEC-018|GAR-009)_/],
-  ["cyklus-8-student", /TS-(USR-(008|009|01\d|02[0-2]|024|031)|NAV-00[45]|GAR-012|LEC-(006|028))_/],
+  ["cyklus-8-student", /TS-(USR-(008|009|01\d|02[0-4]|03[12])|NAV-00[45]|GAR-012|LEC-(006|028))_/],
   ["cyklus-9-sprava", /TS-(SUP-008|LEC-029|GAR-013)_/],
 ];
 
@@ -43,8 +43,7 @@ export default defineConfig({
   timeout: 60_000,
   retries: 0,
   // víc souběžných přihlášení Keycloak lokálně nezvládá včas
-  // v CI 1 worker: lokální stack v Dockeru paralelní workery nestíhá
-  workers: process.env.CI ? 1 : 4,
+  workers: 4,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,

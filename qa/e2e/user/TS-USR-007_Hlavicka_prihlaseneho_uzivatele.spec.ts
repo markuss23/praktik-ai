@@ -5,7 +5,7 @@ import { snimek } from "../snimek";
 test("TS-USR-007 Hlavička přihlášeného uživatele (User) @prirucka", async ({ page }) => {
   // Given: uživatel je přihlášen
   await prihlasit(page, "USER");
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   const hlavicka = page.getByRole("banner");
 
   // Then: v menu přibyla položka Moje kurzy, vpravo je odkaz na profil a tlačítko Odhlásit se

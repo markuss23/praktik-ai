@@ -4,7 +4,7 @@ import { snimek } from "../snimek";
 // Zpráva se neodesílá – odpověď by generovala AI.
 test("TS-NAV-007 Okno Nápověda a podpora (Návštěvník) @prirucka", async ({ page }) => {
   // Given: návštěvník je na stránce aplikace (mimo administraci)
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   const tlacitko = page.getByRole("button", { name: /^Nápověda a podpora/ });
   await expect(tlacitko).toBeVisible();
 
