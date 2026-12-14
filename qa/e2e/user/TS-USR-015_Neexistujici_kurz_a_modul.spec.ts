@@ -5,7 +5,7 @@ import { prihlasit } from "../pomocne";
 test("TS-USR-015 Neexistující kurz a modul (User)", async ({ page }) => {
   // Given: uživatel je přihlášen
   await prihlasit(page, "USER");
-  const zpet = page.getByRole("link", { name: "← Zpět na přehled" });
+  const zpet = page.getByRole("link", { name: /^← Zpět na (přehled|kurzy)$/ });
 
   // When: otevře neexistující kurz
   await page.goto("/courses/99999");

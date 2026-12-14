@@ -1,18 +1,17 @@
 import { test, expect } from "@playwright/test";
-import { KURZ, dokoncitPrirucku, prihlasit } from "../pomocne";
+import { KURZ, dokoncitPrirucku, kartaKurzu, otevritKurz, prihlasit } from "../pomocne";
 
 test("TS-USR-017 Zápis do kurzu a studium příručky modulu (User)", async ({ page }) => {
   // Given: student je přihlášen a kurz je publikovaný (publikuje TS-LEC-018)
   await prihlasit(page, "USER");
-  await page.goto("/courses");
-  const karta = page.getByRole("link", { name: new RegExp(KURZ) }).first();
+  await page.goto("/kurzy");
+  const karta = kartaKurzu(page, KURZ);
   // karty se načítají až po nadpisu – počkat na první kartu kurzu
   await expect(page.locator('a[href^="/courses/"]').first()).toBeVisible();
   test.skip(!(await karta.isVisible()), `Kurz „${KURZ}“ není publikovaný – spusťte TS-LEC-018`);
 
   // When: otevře detail kurzu a zapíše se
-  await karta.click();
-  await expect(page.getByRole("heading", { name: KURZ, level: 1 })).toBeVisible();
+  await otevritKurz(page, KURZ);
   const zapsat = page.getByRole("button", { name: "Zapsat se do kurzu" });
   if (await zapsat.isVisible()) {
     await zapsat.click();
@@ -22,7 +21,7 @@ test("TS-USR-017 Zápis do kurzu a studium příručky modulu (User)", async ({ 
 
   // Then: modul, který student právě studuje, je označen „Aktuálně studujete“ a lze ho otevřít
   // (u nového zápisu modul 1; pokud student modul 1 už splnil, další modul – zámky se tak dají ověřit opakovaně)
-  const modul = page.getByRole("link", { name: /^Modul \d+ Aktuálně studujete/ });
+  const modul = page.getByRole("link").filter({ hasText: /^Modul\s*\d+\s*Aktuálně studujete/ });
   await expect(modul).toBeVisible();
   await modul.click();
 

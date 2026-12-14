@@ -16,7 +16,7 @@ test("TS-USR-023 Profil uživatele a AI nastavení (User) @prirucka", async ({ p
   const aiNastaveni = page.getByRole("button", { name: /^AI Nastavení/ });
   const progress = page.getByRole("heading", { name: "Můj progress" });
   const zeptatSe = page.getByRole("button", { name: "Zeptat se AI" });
-  const rozpracovane = page.getByRole("heading", { name: "Rozpracované kurzy" });
+  const rozpracovane = page.getByRole("heading", { name: /^(Rozpracované|Dokončené) kurzy$/ }).first();
   for (const prvek of [upravit, aiNastaveni, progress, zeptatSe, rozpracovane]) await expect(prvek).toBeVisible();
   await expect(page.getByText("Uživatel", { exact: true })).toBeVisible();
   // statistika = hodnota a popisek ve stejném rodiči
@@ -79,7 +79,7 @@ test("TS-USR-023 Profil uživatele a AI nastavení (User) @prirucka", async ({ p
 
   // And: počty zapsaných kurzů a splněných modulů odpovídají stránce Moje kurzy
   await page.goto("/moje-kurzy");
-  await expect(page.getByRole("button", { name: /^Vše/ }).first()).toHaveText(new RegExp(`(^|\\D)${zapsanych}(\\D|$)`));
+  await expect(page.getByRole("combobox", { name: "Stav kurzu" })).toContainText(new RegExp(`(^|\\D)${zapsanych}(\\D|$)`));
   // souhrnná statistika „Celkový pokrok“ (stejný text má i karta „Pokračuj“)
   await expect(page.getByTitle(new RegExp(`^${splnenych}/\\d+ modulů$`))).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { KURZ_STUDENT, kartaKurzu, prihlasit } from "../pomocne";
+import { KURZ_STUDENT, kartaKurzu, nacistStav, prihlasit } from "../pomocne";
 
 type Modul = { module_id: number; is_active: boolean };
 
@@ -27,7 +27,7 @@ async function modulZamceny(page: Page, id: number, hlaska: RegExp, tlacitko: st
 
 // Kurz, do kterého student není zapsán (detail nabízí „Zapsat se do kurzu“).
 async function nezapsanyKurz(page: Page) {
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   await expect(page.locator('a[href^="/courses/"]').first()).toBeVisible();
   const odkazy = await page.locator('a[href^="/courses/"]').evaluateAll((a) => [...new Set(a.map((x) => x.getAttribute("href")!))]);
   for (const href of odkazy) {
@@ -41,8 +41,7 @@ async function nezapsanyKurz(page: Page) {
 test("TS-USR-014 Přístup k zamčeným modulům podle ID (User)", async ({ page }) => {
   // Given: student je zapsán v ukázkovém kurzu „Ukázkový kurz – Základy AI“
   await prihlasit(page, "USER");
-  await page.goto("/courses");
-  const { moduly } = await detailKurzu(page, () => kartaKurzu(page, KURZ_STUDENT).click());
+  const { moduly } = await detailKurzu(page, () => page.goto(`/courses/${nacistStav().kurzId}`));
   await expect(page.getByRole("heading", { name: KURZ_STUDENT, level: 1 })).toBeVisible();
 
   // zamčený modul ukazuje „Splňte modul N“, kde N je pořadí předchozího modulu = index zamčeného modulu v seznamu
@@ -57,4 +56,17 @@ test("TS-USR-014 Přístup k zamčeným modulům podle ID (User)", async ({ page
   test.skip(!cizi && zamcene.length === 0, "Není zamčený modul ani kurz bez zápisu");
   // Then: modul je zamčený a nabízí zápis do kurzu
   if (cizi) await modulZamceny(page, cizi.moduly[0].module_id, /se otevřou po zápisu do kurzu/, "Přejít k zápisu do kurzu");
+});
+
+test("TS-USR-014 API nevydá modul kurzu bez zápisu (User)", async ({ page }) => {
+  // Známá chyba BUG-002: zámek je jen ve frontendu, API vydá obsah modulu i nezapsanému studentovi.
+  await prihlasit(page, "USER");
+  const cizi = await nezapsanyKurz(page);
+  test.skip(!cizi, "Není kurz, do kterého by student nebyl zapsán");
+
+  const stav = await page.evaluate(
+    async ([url, klic]) => (await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem(klic)}` } })).status,
+    [`${cizi!.api}/modules/${cizi!.moduly[0].module_id}`, "kc_access_token"] as const,
+  );
+  expect(stav, "obsah modulu kurzu bez zápisu nemá API vydat").toBe(403);
 });
