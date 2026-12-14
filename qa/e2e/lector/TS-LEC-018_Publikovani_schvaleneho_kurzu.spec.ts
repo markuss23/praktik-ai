@@ -24,6 +24,6 @@ test("TS-LEC-018 Publikování schváleného kurzu (Lector)", async ({ page }) =
   await expect(radekKurzu(page, KURZ, "Schváleno").filter({ hasText: "ANO" })).toBeVisible();
 
   // And: kurz je v katalogu kurzů pro studenty
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   await expect(page.getByRole("heading", { name: KURZ, level: 3 })).toBeVisible();
 });

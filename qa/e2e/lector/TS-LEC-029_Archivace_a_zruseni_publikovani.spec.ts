@@ -5,8 +5,8 @@ import { KURZ, akceKurzu, pockatNaKurzy, prihlasit, radekKurzu } from "../pomocn
 // Archivace → kurz zmizí z katalogu; Zrušit publikování / Publikovat u archivovaného kurzu.
 
 async function vKatalogu(page: Page, nazev: string, ocekavano: boolean) {
-  await page.goto("/courses");
-  await expect(page.getByRole("heading", { name: "Přehled kurzů" })).toBeVisible();
+  await page.goto("/kurzy");
+  await expect(page.getByRole("heading", { name: "Kurzy", level: 1 })).toBeVisible();
   const karta = page.getByRole("heading", { name: nazev, level: 3 });
   if (ocekavano) await expect(karta).toBeVisible({ timeout: 30_000 });
   else await expect(karta).toHaveCount(0, { timeout: 30_000 });

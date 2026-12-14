@@ -57,9 +57,8 @@ test("TS-LEC-016 Vytvoření kurzu pomocí AI (Lector)", async ({ page }) => {
   await prihlasit(page, "LECTOR");
   await novyKurzAI(page);
 
-  // When: vyplní povinné údaje, 2 moduly, nahraje podklad, zvolí AI náhledový obrázek a klikne na Pokračovat
+  // When: vyplní povinné údaje, 2 moduly, nahraje podklad a klikne na Pokračovat
   await vyplnitKurz(page, KURZ, POPIS, [PODKLAD], 2);
-  await page.getByRole("button", { name: "Vygenerovat AI" }).click();
   await page.getByRole("button", { name: "Pokračovat" }).click();
 
   // Then: spustí se generování s průběhem; po dokončení se otevře editor a kurz je v přehledu ve stavu Vygenerováno
@@ -67,14 +66,14 @@ test("TS-LEC-016 Vytvoření kurzu pomocí AI (Lector)", async ({ page }) => {
   ulozitStav({ kurzId: courseId, moduly: nazvyModulu });
 });
 
-test("TS-LEC-016 Vytvoření druhého kurzu s výchozím obrázkem a 1 modulem (Lector)", async ({ page }) => {
+test("TS-LEC-016 Vytvoření druhého kurzu s 1 modulem (Lector)", async ({ page }) => {
   test.setTimeout(20 * 60_000);
 
   // Given: lektor je ve formuláři nového kurzu
   await prihlasit(page, "LECTOR");
   await novyKurzAI(page);
 
-  // When: vyplní údaje s jedním modulem, výchozím obrázkem a klikne na Pokračovat
+  // When: vyplní údaje s jedním modulem a klikne na Pokračovat
   await vyplnitKurz(page, KURZ_2, POPIS_2, [PODKLAD_2], 1);
   await page.getByRole("button", { name: "Pokračovat" }).click();
 

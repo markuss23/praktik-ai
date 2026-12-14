@@ -54,14 +54,13 @@ test("TS-LEC-011 Editor kurzu – kroky Podklady, Pretest, Testy, Závěrečný 
   // When: přejde na krok Souhrn
   await kroky.getByRole("button", { name: /^5 Souhrn/ }).click();
 
-  // Then: zobrazí se souhrn s názvem kurzu, tlačítkem Uložit a generováním náhledového obrázku
+  // Then: zobrazí se souhrn s názvem kurzu a tlačítkem Uložit
   await expect(page.getByText("Krok 5 z 5")).toBeVisible({ timeout: 30_000 });
   const rubrika = page.getByRole("tab", { name: "Rubrika" });
   const ulozit = page.getByRole("button", { name: "Uložit", exact: true });
-  const obrazekAI = page.getByRole("button", { name: "Vygenerovat AI" });
   await expect(page.getByRole("textbox", { name: "Zadejte název kurzu" })).toHaveValue(KURZ_UPRAVY);
-  for (const prvek of [rubrika, ulozit, obrazekAI]) await expect(prvek).toBeVisible();
-  await snimek(page, "lector/02-souhrn.png", { annotate: [rubrika, ulozit, obrazekAI] });
+  for (const prvek of [rubrika, ulozit]) await expect(prvek).toBeVisible();
+  await snimek(page, "lector/02-souhrn.png", { annotate: [rubrika, ulozit] });
 
   // When: otevře záložku Rubrika
   await rubrika.click();
