@@ -14,7 +14,7 @@ test("TS-USR-013 Detail zapsaného kurzu se stavem modulů (User) @prirucka", as
   await expect(page.getByRole("button", { name: "Zapsat se do kurzu" })).toHaveCount(0);
 
   // And: modul 1 je aktuálně studovaný, modul 2 zamčený („Splňte modul 1“), závěrečný test zamčený
-  const moduly = page.locator('a[href^="/modules/"]');
+  const moduly = page.getByRole("listitem").locator('a[href^="/modules/"]');
   // zamčený modul není odkaz – odkaz má jen modul 1
   await expect(moduly).toHaveCount(1);
   const aktualne = page.getByText("Aktuálně studujete").first();
@@ -26,7 +26,7 @@ test("TS-USR-013 Detail zapsaného kurzu se stavem modulů (User) @prirucka", as
   await snimek(page, "user/02-detail-kurzu-moduly.png", { annotate: [aktualne, zamceny] });
 
   // When: otevře aktuálně studovaný modul
-  await page.getByRole("link", { name: /Aktuálně studujete/ }).first().click();
+  await page.getByRole("link").filter({ hasText: "Aktuálně studujete" }).first().click();
 
   // Then: otevře se modul s příručkou
   await expect(page).toHaveURL(/\/modules\/\d+/);

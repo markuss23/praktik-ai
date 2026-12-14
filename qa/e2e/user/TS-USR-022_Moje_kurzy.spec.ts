@@ -21,21 +21,21 @@ test("TS-USR-022 Moje kurzy – pokračování, vyhledávání, filtry a aktivit
     annotate: [pokracuj.getByRole("heading").first(), pokracovatVLekci, celkovyPokrok],
   });
 
-  // Then: seznam kurzů má vyhledávání, řazení a filtry Vše, Probíhající, Nezačaté, Dokončené
+  // Then: seznam kurzů má vyhledávání a filtr Stav kurzu (Probíhající, Nezačaté, Dokončené)
   const hledat = page.getByPlaceholder(/^Hledat v mých kurzech/);
-  const seradit = page.getByRole("combobox", { name: "Seřadit" });
-  const probihajici = page.getByRole("button", { name: /^Probíhající/ });
-  for (const prvek of [hledat, seradit, probihajici, page.getByRole("button", { name: /^Nezačaté/ }), page.getByRole("button", { name: /^Dokončené/ })]) {
-    await expect(prvek).toBeVisible();
-  }
+  const stav = page.getByRole("combobox", { name: "Stav kurzu" });
+  for (const prvek of [hledat, stav]) await expect(prvek).toBeVisible();
 
-  // And: souhrnná čísla odpovídají seznamu – Vše = Probíhající + Nezačaté + Dokončené
-  const pocet = async (filtr: string) =>
-    Number((await page.getByRole("button", { name: new RegExp(`^${filtr}`) }).first().innerText()).match(/\d+/)?.[0]);
-  expect(await pocet("Vše")).toBe((await pocet("Probíhající")) + (await pocet("Nezačaté")) + (await pocet("Dokončené")));
+  // And: souhrnná čísla odpovídají – Všechny stavy = Probíhající + Nezačaté + Dokončené
+  const cislo = (text: string) => Number(text.match(/\((\d+)\)/)?.[1]);
+  const vse = cislo(await stav.innerText());
+  await stav.click();
+  const pocet = async (filtr: string) => cislo(await page.getByRole("option", { name: new RegExp(`^${filtr} \\(`) }).innerText());
+  expect(vse).toBe((await pocet("Probíhající")) + (await pocet("Nezačaté")) + (await pocet("Dokončené")));
+  await page.keyboard.press("Escape");
   await hledat.scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 250);
-  await snimek(page, "user/02-moje-kurzy-seznam.png", { region: [hledat, probihajici], annotate: [hledat, seradit, probihajici] });
+  await snimek(page, "user/02-moje-kurzy-seznam.png", { region: [hledat, stav], annotate: [hledat, stav] });
 
   // When: vyhledá neexistující kurz
   await hledat.fill("zzz-neexistujici-kurz-e2e");
@@ -45,7 +45,8 @@ test("TS-USR-022 Moje kurzy – pokračování, vyhledávání, filtry a aktivit
   await expect(vSeznamu.last()).toBeVisible(); // karta „Pokračuj“ zůstává
   // When: vyhledá ukázkový kurz a zvolí filtr Probíhající
   await hledat.fill(KURZ_STUDENT);
-  await probihajici.click();
+  await stav.click();
+  await page.getByRole("option", { name: /^Probíhající/ }).click();
 
   // Then: ukázkový kurz je mezi probíhajícími
   await expect(vSeznamu.last()).toBeVisible();
