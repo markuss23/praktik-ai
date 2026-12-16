@@ -28,25 +28,21 @@ def make_build_prompt_node(
     default_prompt: str,
     render_user_prompt: Callable[[ImageContext], str],
     label: str,
-    resolve_tone: Callable[[ImageContext], Tone] | None = None,
+    resolve_tone: Callable[[ImageContext], Tone],
 ) -> BuildPromptNode:
     """Vytvoří node pro sestavení image promptu: LLM vybere obsah schématu, kód ho dosadí do šablony.
 
-    Společná logika (načtení LLM konfigurace, structured output, render šablony) je tady;
-    konkrétní agent dodá jen klíč nastavení, výchozí systémový prompt a formát user promptu.
-    Tón buď vybírá LLM (ImageSpec), nebo ho určí kód přes ``resolve_tone`` - pak LLM
-    vrací jen SchemaSpec a tón se doplní z kontextu.
+    LLM vrací jen SchemaSpec (mechanismus, schéma, zvýrazněný prvek); tón doplní
+    ``resolve_tone`` z kontextu a výsledný ImageSpec se dosadí do šablony čtvercového coveru.
 
     Args:
         setting_key: Klíč v tabulce system_setting (model + systémový prompt).
         default_prompt: Výchozí systémový prompt, pokud nastavení v DB chybí.
-        render_user_prompt: Funkce, která z načteného kontextu (CourseContext / ModuleContext)
+        render_user_prompt: Funkce, která z načteného kontextu (CourseContext)
             vytvoří text user zprávy pro LLM.
-        label: Krátký popis kontextu do logů, např. "kurzu" nebo "modulu".
-        resolve_tone: Funkce, která z kontextu určí tón (např. cover kurzu podle bloku);
-            None = tón vybírá LLM podle oboru.
+        label: Krátký popis kontextu do logů, např. "kurzu".
+        resolve_tone: Funkce, která z kontextu určí tón (cover kurzu podle bloku).
     """
-    spec_model: type[SchemaSpec] = ImageSpec if resolve_tone is None else SchemaSpec
 
     def build_prompt_node(state: ImageGeneratorState) -> ImageGeneratorState:
         logger.info(f"Sestavuji specifikaci obrázku z kontextu {label}...")
@@ -69,7 +65,7 @@ def make_build_prompt_node(
             default_prompt=default_prompt,
         )
         llm = create_chat_llm(cfg.model, agent=cfg.key).with_structured_output(
-            spec_model
+            SchemaSpec
         )
 
         messages = [
@@ -78,11 +74,7 @@ def make_build_prompt_node(
         ]
 
         spec: SchemaSpec = llm.invoke(messages)
-        image_spec = (
-            spec
-            if isinstance(spec, ImageSpec)
-            else ImageSpec(**spec.model_dump(), tone=resolve_tone(context))
-        )
+        image_spec = ImageSpec(**spec.model_dump(), tone=resolve_tone(context))
 
         state["image_spec"] = image_spec
         state["image_prompt"] = render_image_prompt(image_spec)

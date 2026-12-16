@@ -9,8 +9,7 @@ LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových m
 | `course_generator` | Z nahraných podkladů vygeneruje moduly kurzu. | `course_id` → moduly, learn blocky, číselníky, pretesty v DB | `POST /agents/generate-course` (background task) |
 | `mentor` | RAG chat nad obsahem kurzu. | otázka + `learn_block_id`/`course_id` → HTML odpověď | `POST /agents/learn-blocks-chat` |
 | `embedding_generator` | Rozseká learn blocky na chunky a uloží embeddingy. | `course_id` → řádky v kolekci `course_embeddings` | `POST /agents/generate-course-embeddings` |
-| `image_generator/course` | Vygeneruje cover kurzu. | `course_id` → 1280×720 WebP v SeaweedFS, nastaví se kurzu | `POST /agents/generate-course-images` (background task) |
-| `image_generator/module` | Vygeneruje obrázek modulu. | `module_id` → `module-images/<id>/image.<ext>` v SeaweedFS | `POST /agents/generate-module-images` (background task) |
+| `image_generator/course` | Vygeneruje cover kurzu. | `course_id` → čtverec 1:1 (generuje se 1024×1024, uloží jako 512×512 WebP) v SeaweedFS, nastaví se kurzu | `POST /agents/generate-course-images` (background task) |
 | `podcast_generator` | Podcast k modulu: dialog dvou hlasů (host, expert). | `module_id` → scénář (LLM) → hlas (OpenAI Realtime) → `module-podcasts/<id>/podcast.wav`, `module.podcast_path` + `podcast_transcript` | `POST /agents/generate-module-podcast` (background task) |
 | `mindmap_generator` | Myšlenková mapa modulu. Není to graf, jen jedno LLM volání. | `module_id` → strom `{root, branches: [{label, children}]}` → `module.mindmap` | `POST /agents/generate-module-mindmap` (synchronně) |
 | `wiki/agent` | Zaindexuje uživatelskou dokumentaci `wiki.md` (bez sekce Technické detaily). | `api/src/**/wiki.md` → kolekce `wiki_embeddings` | `POST /agents/wiki-sync` (superadmin) |
@@ -38,7 +37,7 @@ Kde jsou prompty:
 | --- | --- | --- |
 | `course_summarizer`, `course_planner`, `course_module_enricher`, `open_question_evaluator` | `system_setting.prompt` | ne |
 | `mentor_router`, `mentor_reranker`, `mentor_answer` | soubory `mentor/*.md`, sloupec `prompt` je prázdný a nečte se | ne (model musí být v DB) |
-| `image_generator_prompt`, `module_image_generator_prompt` | `system_setting.prompt`, ale v seedu nejsou | `claude-sonnet-5` + `render_system_prompt(...)` |
+| `image_generator_prompt` | `system_setting.prompt`, ale v seedu nejsou | `claude-sonnet-5` + `render_system_prompt(...)` |
 | `image_generator_model` | jen sloupec `model` (OpenAI image model) | `gpt-image-2` |
 | `module_podcast_script` | soubor `podcast_generator/prompt.md`, z DB se čte jen model | ne (model musí být v DB) |
 | `module_podcast_tts_model` | jen sloupec `model` (OpenAI Realtime model, např. `gpt-realtime-2.1-mini`) | ne (model musí být v DB) |

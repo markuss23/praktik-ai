@@ -50,7 +50,6 @@ from api.storage import seaweedfs
 from agents.course_generator.service import CourseGeneratorService
 from agents.embedding_generator.service import EmbeddingGeneratorService
 from agents.image_generator.course.service import CourseImageGeneratorService
-from agents.image_generator.module.service import ModuleImageGeneratorService
 from agents.image_generator.service import ImageGenerationResult
 from agents.podcast_generator.service import ModulePodcastGeneratorService
 from agents.mindmap_generator.schemas import to_mermaid
@@ -254,43 +253,18 @@ async def generate_course_embeddings(
     )
 
 
-def _upload_image_to_seaweedfs(
-    result: ImageGenerationResult, remote_dir: str, basename: str
-) -> GenerateImageResponse:
-    """Nahraje vygenerovaný obrázek do SeaweedFS a vrátí jeho cestu.
-
-    Soubor se uloží jako `<remote_dir>/<basename>.<ext>`, přípona se odvodí z MIME
-    typu v data URI.
-    Opakované generování soubor přepíše.
-
-    """
-    remote_dir = remote_dir.strip("/")
-    image = result.result
-
-    # image_url je data URI "data:<mime>;base64,<data>"
-    header, b64_data = image.image_url.split(",", 1)
-    mime = header.removeprefix("data:").split(";", 1)[0]
-    ext = "svg" if "svg" in mime else mime.split("/", 1)[1]
-    filename = f"{basename}.{ext}"
-    file_path = f"{remote_dir}/{filename}"
-    seaweedfs.upload_file(file_path, base64.b64decode(b64_data), filename, mime)
-
-    return GenerateImageResponse(
-        image_spec=result.image_spec.model_dump(),
-        image_prompt=result.image_prompt,
-        model_name=image.model_name,
-        latency_ms=image.latency_ms,
-        file_path=file_path,
-    )
-
-
 async def _save_generated_course_image(
     db: Session, course_id: int, result: ImageGenerationResult
 ) -> GenerateImageResponse:
     """Uloží vygenerovaný cover a rovnou ho nastaví kurzu jako náhledový obrázek.
 
-    Projde stejnou normalizací jako nahraný obrázek (1280×720 WebP), takže
-    v kartách sedí rozměry bez ohledu na to, co image model vrátil.
+    Projde stejnou normalizací jako nahraný obrázek (512×512 WebP, 1:1), takže
+    rozměry sedí bez ohledu na to, co image model vrátil.
+
+    Args:
+        db: SQLAlchemy session.
+        course_id: ID kurzu, kterému se cover nastaví.
+        result: Výsledek image generátoru (obrázek jako data URI + spec a prompt).
     """
     image = result.result
     _, b64_data = image.image_url.split(",", 1)
@@ -311,43 +285,27 @@ async def _save_generated_course_image(
     )
 
 
-async def _run_image_generation(key: str, kind: str, entity_id: int) -> None:
-    """Background task: vygeneruje obrázek kurzu / modulu s vlastní DB session.
+async def _run_image_generation(key: str, course_id: int) -> None:
+    """Background task: vygeneruje cover kurzu s vlastní DB session.
 
     Běží nezávisle na původním HTTP requestu (stejně jako generování kurzu);
-    průběh a výsledek jsou dostupné přes progress endpointy.
+    průběh a výsledek jsou dostupné přes progress endpoint.
 
     Args:
-        key: Klíč trackeru průběhu (``image_key(kind, entity_id)``).
-        kind: "course" nebo "module".
-        entity_id: course_id, resp. module_id.
+        key: Klíč trackeru průběhu (``image_key("course", course_id)``).
+        course_id: ID kurzu, pro který se cover generuje.
     """
     db = SessionLocal()
     try:
         set_progress(key, step=1, label="Načítání kontextu z databáze")
-        if kind == "course":
-            service = CourseImageGeneratorService(
-                db=db, course_id=entity_id, progress_key=key
-            )
-        else:
-            service = ModuleImageGeneratorService(
-                db=db, module_id=entity_id, progress_key=key
-            )
+        service = CourseImageGeneratorService(
+            db=db, course_id=course_id, progress_key=key
+        )
 
         result = await run_tracked(key, service.generate())
 
         set_progress(key, step=4, label="Ukládání obrázku do SeaweedFS")
-        if kind == "course":
-            response = await _save_generated_course_image(db, entity_id, result)
-        else:
-            module = get_or_404(db, models.Module, entity_id, detail="Modul nenalezen")
-            # Kurz mohl být během generování odeslán ke schválení — pak nic neměnit
-            assert_course_editable(module.course)
-            response = _upload_image_to_seaweedfs(
-                result, remote_dir=f"module-images/{entity_id}", basename="image"
-            )
-            module.image_path = response.file_path
-            db.commit()
+        response = await _save_generated_course_image(db, course_id, result)
         mark_completed(key, response.model_dump())
     except Exception as e:  # noqa: BLE001 — chceme zachytit cokoliv
         db.rollback()
@@ -357,22 +315,19 @@ async def _run_image_generation(key: str, kind: str, entity_id: int) -> None:
         unregister_task(key)
 
 
-def _start_image_generation(
-    kind: str, entity_id: int
-) -> ImageGenerationProgressResponse:
-    """Spustí generování obrázku jako background task (idempotentně) a vrátí aktuální průběh.
+def _start_image_generation(course_id: int) -> ImageGenerationProgressResponse:
+    """Spustí generování coveru kurzu jako background task (idempotentně) a vrátí aktuální průběh.
 
-    Pokud pro daný kurz / modul už task běží, nový se nespouští a vrátí se
+    Pokud pro daný kurz už task běží, nový se nespouští a vrátí se
     stávající průběh (klient se připojí přes progress endpoint).
 
     Args:
-        kind: "course" nebo "module".
-        entity_id: course_id, resp. module_id.
+        course_id: ID kurzu, pro který se cover generuje.
     """
-    key = image_key(kind, entity_id)
+    key = image_key("course", course_id)
 
     if try_start(key, total=IMAGE_GENERATION_TOTAL_STEPS):
-        task = asyncio.create_task(_run_image_generation(key, kind, entity_id))
+        task = asyncio.create_task(_run_image_generation(key, course_id))
         register_task(key, task)
 
     return _image_progress_response(key)
@@ -414,8 +369,8 @@ async def generate_course_images(
 ) -> ImageGenerationProgressResponse:
     """Spustí generování coveru kurzu jako background task a vrátí se ihned.
 
-    Obrázek generuje model z system_setting, ukládá se do SeaweedFS jako 1280×720
-    WebP a po dokončení se rovnou nastaví jako náhledový obrázek kurzu. Klient
+    Obrázek (čtverec 1:1) generuje model z system_setting, ukládá se do SeaweedFS
+    jako 512×512 WebP a po dokončení se rovnou nastaví jako náhledový obrázek kurzu. Klient
     si průběh a výsledek sleduje pollingem ``/agents/course-image-progress/{course_id}``.
     """
 
@@ -424,7 +379,7 @@ async def generate_course_images(
     # Vygenerovaný cover se rovnou nastaví kurzu — jen v editovatelném stavu
     assert_course_editable(course)
 
-    return _start_image_generation("course", course_id)
+    return _start_image_generation(course_id)
 
 
 @router.get(
@@ -441,45 +396,6 @@ async def get_course_image_generation_progress(
     validate_owner_or_superadmin(course, user, "kurz")
 
     return _image_progress_response(image_key("course", course_id))
-
-
-@router.post(
-    "/generate-module-images",
-    operation_id="generate_module_images",
-    dependencies=[require_role("lector")],
-)
-async def generate_module_images(
-    module_id: int,
-    db: SessionSqlSessionDependency,
-    user: CurrentUser,
-) -> ImageGenerationProgressResponse:
-    """Spustí generování obrázku modulu jako background task a vrátí se ihned.
-
-    Obrázek generuje model z system_setting a ukládá se do SeaweedFS. Klient
-    si průběh a výsledek sleduje pollingem ``/agents/module-image-progress/{module_id}``.
-    """
-
-    module = get_or_404(db, models.Module, module_id, detail="Modul nenalezen")
-    validate_owner_or_superadmin(module, user, "modul")
-    assert_course_editable(module.course)
-
-    return _start_image_generation("module", module_id)
-
-
-@router.get(
-    "/module-image-progress/{module_id}",
-    operation_id="get_module_image_generation_progress",
-    dependencies=[require_role("lector")],
-)
-async def get_module_image_generation_progress(
-    module_id: int, db: SessionSqlSessionDependency, user: CurrentUser
-) -> ImageGenerationProgressResponse:
-    """Vrátí průběh generování obrázku modulu; po dokončení i výsledek (cesta v SeaweedFS)."""
-
-    module = get_or_404(db, models.Module, module_id, detail="Modul nenalezen")
-    validate_owner_or_superadmin(module, user, "modul")
-
-    return _image_progress_response(image_key("module", module_id))
 
 
 async def _run_podcast_generation(module_id: int) -> None:
@@ -621,32 +537,25 @@ async def generate_module_mindmap_endpoint(
 async def list_active_image_generations(
     db: SessionSqlSessionDependency, user: CurrentUser
 ) -> list[ActiveImageGeneration]:
-    """Vrátí právě běžící generování obrázků (kurzů i modulů), která přihlášený
-    uživatel smí vidět (prázdný seznam, pokud žádné neběží).
+    """Vrátí právě běžící generování coverů kurzů, která přihlášený uživatel
+    smí vidět (prázdný seznam, pokud žádné neběží).
 
     Superadmin vidí i cizí běžící generace, ostatní jen u svých kurzů.
     """
-    candidates = list_running_keys("course-image:", "module-image:")
+    candidates = list_running_keys("course-image:")
     if not candidates:
         return []
 
     is_super = user.role == "superadmin"
     visible: list[ActiveImageGeneration] = []
     for key in candidates:
-        prefix, _, raw_id = key.partition(":")
-        kind = prefix.removesuffix("-image")
-        entity_id = int(raw_id)
-        model = models.Course if kind == "course" else models.Module
-        entity = db.get(model, entity_id)
-        # Smazaný kurz / modul (nebo modul ve smazaném kurzu) se nevypisuje
-        if (
-            entity is None
-            or not entity.is_active
-            or (kind == "module" and not entity.course.is_active)
-        ):
+        course_id = int(key.partition(":")[2])
+        course = db.get(models.Course, course_id)
+        # Smazaný kurz se nevypisuje
+        if course is None or not course.is_active:
             continue
-        if is_super or entity.get_owner_id() == user.user_id:
-            visible.append(ActiveImageGeneration(kind=kind, entity_id=entity_id))
+        if is_super or course.get_owner_id() == user.user_id:
+            visible.append(ActiveImageGeneration(kind="course", entity_id=course_id))
     return visible
 
 

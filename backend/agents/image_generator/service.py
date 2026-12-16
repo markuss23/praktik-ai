@@ -19,7 +19,7 @@ class ImageGenerationResult:
 class BaseImageGeneratorService(ABC):
     """Společný service pro generování obrázků pomocí LangGraph.
 
-    Potomek dodá zkompilovaný graf a vstupní state (id kurzu / modulu);
+    Potomek dodá zkompilovaný graf a vstupní state (id kurzu);
     spuštění grafu a složení výsledku je společné. Image model se bere
     z system_setting, ne ze vstupu.
     """

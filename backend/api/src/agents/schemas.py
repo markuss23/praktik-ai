@@ -97,8 +97,8 @@ class GenerateMindmapResponse(BaseModel):
 class ActiveImageGeneration(BaseModel):
     """Právě běžící generování obrázku (pro obnovení sledování po refreshi stránky)."""
 
-    kind: str = Field(..., description="course | module")
-    entity_id: int = Field(..., description="course_id, resp. module_id")
+    kind: str = Field(..., description="course")
+    entity_id: int = Field(..., description="course_id")
 
 
 class LearnBlocksChatRequest(BaseModel):

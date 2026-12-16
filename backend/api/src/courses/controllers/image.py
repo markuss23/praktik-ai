@@ -1,9 +1,10 @@
 """
 Controllery pro náhledový obrázek kurzu.
 
-Každý obrázek (nahraný z počítače i vygenerovaný AI) se normalizuje na 1280×720
-WebP: ořízne se na střed do poměru 16:9 a zmenší / zvětší. Frontend posílá už
-oříznutý výřez, normalizace tady je pojistka pro libovolný vstup.
+Každý obrázek (nahraný z počítače i vygenerovaný AI) se normalizuje na 512×512
+WebP: ořízne se na střed do poměru 1:1 a zmenší / zvětší. Na frontendu se zobrazuje
+jako ikona (80 px), 512 px dává rezervu pro retina displeje i větší zobrazení.
+Frontend posílá už oříznutý výřez, normalizace tady je pojistka pro libovolný vstup.
 """
 
 import io
@@ -22,7 +23,7 @@ from api.src.common.utils import assert_course_editable, get_or_404
 from api.src.courses.schemas import CourseImage, course_image_url
 from api.storage import seaweedfs
 
-COURSE_IMAGE_SIZE = (1280, 720)
+COURSE_IMAGE_SIZE = (512, 512)
 _REMOTE_PREFIX = "course-images"
 _MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 _ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -30,7 +31,7 @@ _WEBP_QUALITY = 85
 
 
 def normalize_course_image(content: bytes) -> bytes:
-    """Převede obrázek na 1280×720 WebP (ořez na střed do 16:9 + změna velikosti).
+    """Převede obrázek na 512×512 WebP (ořez na střed do 1:1 + změna velikosti).
 
     Průhlednost se slije na bílé pozadí, aby PNG s alfou nevypadalo v kartě černě.
 

@@ -11,7 +11,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 | `router` | Endpointy s přihlášením. V `src/routers.py` má navíc dependency `ai_budget`. |
 | `public_router` | Jen wiki chat. Bez přihlášení, s `optional_ai_budget`. |
 | Background task | `asyncio.create_task` ve stejném procesu. Request se vrátí hned, task si otevře vlastní `SessionLocal()`. |
-| Progress | Tabulka `generation_progress` (`progress.py`), sdílená mezi workery gunicornu. Klíč `course:<id>` (kurz), `course-image:<id>`, `module-image:<id>` (obrázky), `module-podcast:<id>` (podcast). |
+| Progress | Tabulka `generation_progress` (`progress.py`), sdílená mezi workery gunicornu. Klíč `course:<id>` (kurz), `course-image:<id>` (cover kurzu), `module-podcast:<id>` (podcast). |
 | Heartbeat | `run_tracked` obnovuje `updated_at` běžícího tasku každou minutu (`HEARTBEAT`). |
 | `STALE_AFTER` | 3 minuty. Řádek `running` bez aktualizace déle než tohle se bere jako mrtvý. |
 | `ai_budget` | Připisuje tokeny uživateli a hlídá denní limit role `user` (`dependencies.py`), viz [Pravidla](#pravidla). |
@@ -29,15 +29,13 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 | GET | `/agents/course-progress/{course_id}` | `get_course_generation_progress` | `lector` | Průběh generování kurzu (5 kroků). Bez záznamu `pending`. |
 | GET | `/agents/active-course-generations` | `list_active_course_generations` | `lector` | `course_id` běžících generování, která uživatel smí vidět. |
 
-### Obrázky (`image_generator/course`, `image_generator/module`, background task)
+### Cover kurzu (`image_generator/course`, background task)
 
 | Metoda | Cesta | `operation_id` | Kdo | Co dělá |
 | --- | --- | --- | --- | --- |
 | POST | `/agents/generate-course-images` | `generate_course_images` | `lector` | Spustí generování coveru kurzu a vrátí aktuální průběh. |
 | GET | `/agents/course-image-progress/{course_id}` | `get_course_image_generation_progress` | `lector` | Průběh coveru kurzu, po dokončení i `result`. |
-| POST | `/agents/generate-module-images` | `generate_module_images` | `lector` | Spustí generování obrázku modulu a vrátí aktuální průběh. |
-| GET | `/agents/module-image-progress/{module_id}` | `get_module_image_generation_progress` | `lector` | Průběh obrázku modulu, po dokončení i `result`. |
-| GET | `/agents/active-image-generations` | `list_active_image_generations` | `lector` | Běžící generování obrázků (`kind`, `entity_id`), která uživatel smí vidět. |
+| GET | `/agents/active-image-generations` | `list_active_image_generations` | `lector` | Běžící generování coverů kurzů (`kind` = `course`, `entity_id`), která uživatel smí vidět. |
 
 ### Podcast modulu (`podcast_generator`, background task)
 
@@ -61,7 +59,7 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 | POST | `/agents/wiki-chat` | `wiki_chat` | kdokoli | Chat nad projektovou wiki. |
 | POST | `/agents/wiki-sync` | `wiki_sync` | `superadmin` | Ručně stáhne a znovu zaindexuje wiki. |
 
-`/agents/active-course-generations` a `/agents/active-image-generations` slouží frontendu k obnovení pollingu po refreshi. Superadmin vidí všechna běžící generování, ostatní jen u svých kurzů. Generování smazaného kurzu nebo modulu (i modulu ve smazaném kurzu) se nevypíše, task ale doběhne.
+`/agents/active-course-generations` a `/agents/active-image-generations` slouží frontendu k obnovení pollingu po refreshi. Superadmin vidí všechna běžící generování, ostatní jen u svých kurzů. Generování smazaného kurzu se nevypíše, task ale doběhne.
 
 ## Tok
 
@@ -107,8 +105,7 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 - Při chybě generování kurzu: `mark_failed`, rollback a `course.status = failed`. Stav `generated` nastavuje agent (`save_to_db`).
 - Po dokončení i selhání generování kurzu jde e-mail (`notify_course_event`, události `course_generated` / `course_generation_failed`). Chyba odeslání se jen zaloguje.
 - Druhé spuštění, když generování běží, nic nespustí. Platí napříč workery (`try_start`) pro kurz, obrázky i podcast. Kurz vrátí stejnou odpověď (jen `title`), obrázek a podcast aktuální průběh.
-- Cover kurzu: `assert_course_editable` před spuštěním i znovu před uložením (400). Kurz mezitím odeslaný ke schválení obrázek nepřepíše. Obrázek projde `normalize_course_image` (1280×720 WebP) a nastaví se kurzu.
-- Obrázek modulu: `assert_course_editable` před spuštěním i před uložením (400). Uloží se do `module-images/<id>/image.<ext>` a opakované generování ho přepíše. Cesta jde do `module.image_path`. Servíruje ho `GET /modules/{id}/image`, vidí ho ten, kdo vidí modul.
+- Cover kurzu: `assert_course_editable` před spuštěním i znovu před uložením (400). Kurz mezitím odeslaný ke schválení obrázek nepřepíše. Cover se generuje jako čtverec 1:1 (1024×1024), projde `normalize_course_image` (512×512 WebP) a nastaví se kurzu. Na frontendu se zobrazuje jako ikona 80 px.
 - Podcast modulu: `assert_course_editable` před spuštěním i před uložením (400). WAV jde do `module-podcasts/<id>/podcast.wav` (přepíše se). Cesta a přepis jdou do `module.podcast_path` / `podcast_transcript`. Stažení jako `<název modulu>.wav` přes `GET /modules/{id}/podcast` (viz [`modules`](../modules/README.md)).
 - Podcast i myšlenková mapa čtou jen první learn block modulu (`next(iter(module.learn_blocks))`).
 - Podcast: modul bez obsahu learn blocku se zjistí až v background tasku. Progress skončí `failed`, POST vrací normálně průběh.

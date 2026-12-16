@@ -7,11 +7,10 @@ from sqlalchemy.orm import Session
 
 
 class ImageContext(BaseModel):
-    """Společná část kontextu pro všechny image generátory.
+    """Zařazení kurzu v číselnících (předmět, blok, cílová skupina).
 
-    Obsahuje zařazení kurzu v číselnících (předmět, blok, cílová skupina),
-    podle kterých se volí obor, tón a úroveň abstrakce. Konkrétní agenti
-    (kurz, modul) ji rozšiřují o svá vlastní textová pole.
+    Podle něj se volí obor, tón a úroveň abstrakce coveru. CourseContext ho
+    rozšiřuje o texty kurzu a KRAUU kompetence.
     """
 
     subject_name: str | None = None
@@ -71,20 +70,12 @@ class SchemaSpec(BaseModel):
 
 
 class ImageSpec(SchemaSpec):
-    """Kompletní proměnné části obrázku: schéma + tón.
+    """Kompletní proměnné části obrázku: schéma od LLM + tón.
 
-    U modulu vybírá tón LLM podle oboru; u kurzu se tón doplní v kódu podle bloku
-    (LLM pak vrací jen SchemaSpec).
+    Tón LLM nevybírá - doplní ho kód podle bloku kurzu (resolve_course_tone).
     """
 
-    tone: Tone = Field(
-        description=(
-            "Color tone by domain: purple = mathematics, statistics, exact sciences; "
-            "green = AI, data, working with models; blue = software development, tools, versioning; "
-            "for other domains pick one of rose, orange, coral, clay, amber, olive, teal, cyan, "
-            "azure, orchid, berry, slate - related domains share the same tone."
-        )
-    )
+    tone: Tone
 
 
 # ---------- Výstup generování ----------
@@ -104,14 +95,14 @@ class GeneratedImageResult(BaseModel):
 class ImageGeneratorState(TypedDict):
     """Společný state grafu.
 
-    Konkrétní agenti přidávají jen svůj vstupní identifikátor (course_id / module_id);
-    ``context`` plní jejich vlastní load node.
+    CourseImageGeneratorState k němu přidává vstupní ``course_id``;
+    ``context`` plní load node kurzu.
     """
 
     db: Session
     # Klíč trackeru průběhu (api.src.agents.progress.image_key); None mimo background task
     progress_key: NotRequired[str | None]
-    # Vstupní data z DB (CourseContext / ModuleContext)
+    # Vstupní data z DB (CourseContext)
     context: NotRequired[ImageContext]
     # Proměnné části obrázku vybrané LLM
     image_spec: NotRequired[ImageSpec]

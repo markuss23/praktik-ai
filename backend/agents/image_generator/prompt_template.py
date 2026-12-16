@@ -1,9 +1,9 @@
-"""Pevné části promptů podle designového systému coverů (module-covers.md).
+"""Pevné části promptů pro cover kurzu podle designového systému coverů (module-covers.md).
 
-Sdílí je generátor coveru kurzu i generátor obrázku modulu. LLM rozhoduje jen
-o obsahu schématu v blobu (SchemaSpec / ImageSpec); plocha (podklad, kruhy, blob),
-styl a negace jsou napevno tady, aby byl image prompt pro všechny obrázky stejný
-a výsledky zapadly do série SVG coverů na frontendu.
+LLM rozhoduje jen o obsahu schématu v blobu (SchemaSpec); plocha (podklad, kruhy, blob),
+styl a negace jsou napevno tady, aby byl image prompt pro všechny covery stejný
+a výsledky zapadly do série SVG coverů na frontendu. Cover je čtverec 1:1 a na
+frontendu se zobrazuje jako ikona 80 px (dlaždice v CourseIconCard).
 """
 
 from collections.abc import Iterable
@@ -37,19 +37,21 @@ TINT_ALPHA = 0.12
 RING_ALPHA = 0.25
 SOFT_WHITE_ALPHA = 0.55
 
+# Cover se zobrazuje jako ikona 80 px - proto velký blob a hrubá, jednoduchá kresba.
 IMAGE_PROMPT_TEMPLATE = (
-    "Flat vector cover illustration, wide landscape banner, minimal and clean.\n"
+    "Flat vector cover illustration, square icon tile (1:1), shown small like an app icon, "
+    "minimal and clean.\n"
     "Background: one solid very pale {tone_name} tint ({tint_hex}) filling the entire canvas, "
     "no gradient, no texture, no grid, no pattern. Never white, black or dark gray.\n"
     "Decoration: a large solid circle in {circle_hex} partly cropped off the bottom-left corner, "
     "and a large thin outline ring in {ring_hex} partly cropped off the top-right corner. "
     "Nothing else in the background.\n"
     "Center: one organic rounded blob (an irregular soft rounded square, like a smooth pebble), "
-    "about 60% of the canvas height, filled with solid {tone_name} ({tone_hex}), "
+    "about 70% of the canvas width and height, filled with solid {tone_name} ({tone_hex}), "
     "with a soft subtle drop shadow beneath it.\n"
     "Inside the blob, centered with generous padding: a small white line diagram showing how "
     "{mechanism}: {diagram}. Bold uniform strokes, rounded caps and joins, 3 to 6 elements, "
-    "readable at thumbnail size.\n"
+    "still clearly readable when the whole image is shrunk to 80 px.\n"
     "Exactly one element is pure solid white as the focal point: {highlighted_element}. "
     "All other lines are pale translucent white ({soft_hex}). Small nodes are filled with "
     "the blob color and outlined in white.\n"
@@ -59,12 +61,11 @@ IMAGE_PROMPT_TEMPLATE = (
 )
 
 # Systémový prompt pro LLM, které vybírá obsah schématu. Proměnné části:
-#   intro          - první věta: co se navrhuje (cover kurzu / obrázek modulu)
-#   unit           - "kurzu" / "modulu" (co se v něm učí)
-#   motif_examples - příklady "ne ikona, ale schéma" pro daný typ
-#   extra_rules    - další odrážky KÁNONU specifické pro daný typ
-#   tone_rules     - jak se volí tón (u kurzu je daný blokem, u modulu ho volí LLM)
-#   tone_step      - krok postupu pro tón (u kurzu prázdný)
+#   intro          - první věta: co se navrhuje
+#   unit           - slovo v 6. pádě pro "co se v ... učí" ("kurzu")
+#   motif_examples - příklady "ne ikona, ale schéma"
+#   extra_rules    - další odrážky KÁNONU
+#   tone_rules     - odrážka o tónu (u coveru kurzu je tón daný blokem)
 SYSTEM_PROMPT_TEMPLATE = (
     "{intro} Plocha obrázku je pevná a neměníš ji: světlý barevný podklad, dva dekorativní "
     "kruhy a uprostřed barevný blob. Ty rozhoduješ pouze o malém bílém schématu uvnitř blobu "
@@ -80,12 +81,11 @@ SYSTEM_PROMPT_TEMPLATE = (
     "- {tone_rules}\n"
     "- Cílová skupina určuje úroveň abstrakce: pro začátečníky a mladší publikum jednodušší "
     "schéma s méně prvky, pro pokročilé může být diagram odbornější.\n"
-    "- Motiv musí být poznatelný i při šířce 200 px - žádné drobné detaily, žádný text.\n\n"
+    "- Motiv musí být poznatelný i jako ikona 80 px - žádné drobné detaily, žádný text.\n\n"
     "POSTUP:\n"
     "1. Napiš jednou anglickou větou, co se v {unit} učí - mechanismus, ne název.\n"
     "2. Najdi nejjednodušší schéma té věty: co bys nakreslil na tabuli třemi tahy?\n"
-    "3. Rozhodni, která jedna věc bude plně bílá.\n"
-    "{tone_step}\n"
+    "3. Rozhodni, která jedna věc bude plně bílá.\n\n"
     "PŘÍKLADY (téma | schéma | zvýrazněné):\n"
     "- Matematika: function curve in axes with a dotted reading line | the point on the curve\n"
     "- Statistika: bar chart of four columns | the tallest column\n"
@@ -103,14 +103,6 @@ SYSTEM_PROMPT_TEMPLATE = (
     "alternativy typu 'coin/tag', vyber jednu věc."
 )
 
-# Pravidlo pro tón, když ho volí LLM (obrázek modulu) - tabulka oborů z kap. 3.
-TONE_BY_DOMAIN_RULE = (
-    "Tón podle oboru: purple = matematika, statistika, exaktní obory; green = AI, data, "
-    "práce s modely; blue = vývoj, nástroje, verzování. Ostatní obory dostanou jeden z "
-    "volných tónů (rose, orange, coral, clay, amber, olive, teal, cyan, azure, orchid, "
-    "berry, slate); příbuzné obory sdílí tón a obor, který už tón má, ho nemění."
-)
-
 
 def render_system_prompt(
     *,
@@ -118,26 +110,23 @@ def render_system_prompt(
     unit: str,
     motif_examples: str,
     tone_rules: str,
-    choose_tone: bool,
     extra_rules: Iterable[str] = (),
 ) -> str:
-    """Složí výchozí systémový prompt pro výběr obsahu schématu ze sdílené šablony.
+    """Složí výchozí systémový prompt pro výběr obsahu schématu ze šablony.
 
     Args:
         intro: Úvodní věta - co se navrhuje (např. "Navrhuješ cover ... kurzu podle ...").
-        unit: Slovo v 6. pádě pro "co se v ... učí", např. "kurzu" nebo "modulu".
-        motif_examples: Příklady "ne ikona, ale schéma" pro daný typ obrázku.
-        tone_rules: Odrážka KÁNONU o tónu (bez "- " na začátku) - jak se tón volí,
-            nebo že je daný a LLM ho neurčuje.
-        choose_tone: True, pokud tón vybírá LLM (přidá se krok postupu "Vyber tón").
-        extra_rules: Další odrážky KÁNONU specifické pro daný typ (bez "- " na začátku).
+        unit: Slovo v 6. pádě pro "co se v ... učí", např. "kurzu".
+        motif_examples: Příklady "ne ikona, ale schéma".
+        tone_rules: Odrážka KÁNONU o tónu (bez "- " na začátku) - že je tón daný
+            a LLM ho neurčuje.
+        extra_rules: Další odrážky KÁNONU (bez "- " na začátku).
     """
     return SYSTEM_PROMPT_TEMPLATE.format(
         intro=intro,
         unit=unit,
         motif_examples=motif_examples,
         tone_rules=tone_rules,
-        tone_step="4. Vyber tón podle oboru.\n" if choose_tone else "",
         extra_rules="".join(f"- {rule}\n" for rule in extra_rules),
     )
 
@@ -146,7 +135,7 @@ def render_classification(context: ImageContext) -> str:
     """Vrátí blok "ZAŘAZENÍ KURZU (číselníky)" pro user prompt z číselníkových polí kontextu.
 
     Args:
-        context: Kontext s poli subject_name, block_*, target_* (CourseContext / ModuleContext).
+        context: Kontext s poli subject_name, block_*, target_* (CourseContext).
     """
     return (
         "ZAŘAZENÍ KURZU (číselníky):\n"
@@ -172,7 +161,7 @@ def mix_with_white(hex_color: str, alpha: float) -> str:
 
 
 def render_image_prompt(spec: ImageSpec) -> str:
-    """Dosadí ImageSpec do šablony a vrátí finální prompt pro image model.
+    """Dosadí ImageSpec do šablony čtvercového coveru a vrátí finální prompt pro image model.
 
     Barvy plochy se dopočítají z tónu podle krytí vrstev v module-covers.md:
     podklad = tón 12 % na bílé, kruh = další vrstva 12 % na podkladu,

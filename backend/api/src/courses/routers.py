@@ -307,7 +307,7 @@ async def endp_upload_course_image(
     user: CurrentUser,
     file: UploadFile = File(...),  # noqa: B008
 ) -> CourseImage:
-    """Nahraje náhledový obrázek kurzu; uloží se jako 1280×720 WebP (ořez na střed do 16:9)."""
+    """Nahraje náhledový obrázek kurzu; uloží se jako 512×512 WebP (ořez na střed do 1:1)."""
     return await upload_course_image(db, course_id, file, user)
 
 

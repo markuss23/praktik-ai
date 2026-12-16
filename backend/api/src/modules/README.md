@@ -17,7 +17,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 | Bloomovy úrovně | M2M `ModuleBloomLevel`. Aspoň jedna, jen aktivní. |
 | `learn_blocks` | Aktivní learn bloky modulu (relace filtruje `is_active`). V praxi max. jeden. |
 | Podcast | `podcast_path` (WAV v SeaweedFS) a `podcast_transcript` (`[{speaker, text}]`). Generuje ho AI na vyžádání lektora, viz [`agents`](../agents/README.md). `null` = modul podcast nemá. |
-| Obrázek | `image_path` (soubor v SeaweedFS). Generuje ho AI na vyžádání lektora, viz [`agents`](../agents/README.md). `null` = modul obrázek nemá. |
+| Obrázek | `image_path` (soubor v SeaweedFS). AI generování obrázků modulů bylo odstraněné, sloupec drží jen dříve vygenerované obrázky. `null` = modul obrázek nemá. |
 | Myšlenková mapa | `mindmap` (JSONB strom `{root, branches: [{label, children}]}`) a odvozené `mindmap_mermaid` (text pro mermaid `mindmap`, skládá `to_mermaid` při odpovědi). Generuje ji AI na vyžádání lektora, viz [`agents`](../agents/README.md). Přes API ji nejde upravit, jen přegenerovat. `null` = modul ji nemá. |
 | `is_active` | Soft delete. |
 

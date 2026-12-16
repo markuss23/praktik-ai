@@ -1,4 +1,4 @@
-"""Části promptu specifické pro cover kurzu; sdílený kánon je v prompt_template."""
+"""Části promptu pro cover kurzu (číselníky, tón, user prompt); kánon a šablona jsou v prompt_template."""
 
 from agents.image_generator.course.state import CourseContext
 from agents.image_generator.prompt_template import (
@@ -27,6 +27,10 @@ DEFAULT_PROMPT = render_system_prompt(
     ),
     extra_rules=[
         (
+            "Cover je čtvercový a na kartě kurzu se zobrazuje jako malá ikona (80 px) - "
+            "schéma vol co nejjednodušší, s 3-4 výraznými prvky."
+        ),
+        (
             "KRAUU KOMPETENCE říkají, jakou činnost učitele kurz rozvíjí - využij je pro volbu "
             "mechanismu a schématu, nikdy je nekresli doslova (žádný text, žádné kódy)."
         ),
@@ -35,7 +39,6 @@ DEFAULT_PROMPT = render_system_prompt(
         "Barvu neurčuješ - tón coveru kurzu je daný blokem kurzu. Soustřeď se jen na schéma; "
         "obor (PŘEDMĚT / OBOR) ti pomůže najít mechanismus, texty kurzu jsou až druhotné."
     ),
-    choose_tone=False,
 )
 
 
