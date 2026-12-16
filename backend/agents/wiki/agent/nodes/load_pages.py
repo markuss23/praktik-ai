@@ -1,4 +1,4 @@
-"""Node pro načtení uživatelské dokumentace (wiki.md) z disku."""
+"""Node pro načtení uživatelské dokumentace (wiki.md a uživatelská příručka) z disku."""
 
 import logging
 import re
@@ -12,11 +12,16 @@ logger = logging.getLogger(__name__)
 # Kořen backendu (v kontejneru /code) — load_pages.py je v agents/wiki/agent/nodes/
 BACKEND_ROOT = Path(__file__).resolve().parents[4]
 
-# Wiki chat je veřejný, proto se indexuje jen uživatelská dokumentace wiki.md.
+# Wiki chat je veřejný, proto se indexuje jen uživatelská dokumentace: wiki.md
+# modulů a uživatelská příručka.
 # Technická README.md, prompty agentů (prompt.md) ani GitHub wiki (datové modely,
 # návrhy) se neindexují.
 WIKI_DOCS_DIR = BACKEND_ROOT / "api" / "src"
 WIKI_DOCS_PATTERN = "wiki.md"
+
+# Uživatelská příručka pro koncové uživatele (převedená z PDF, kapitoly podle rolí)
+USER_GUIDE_PATH = BACKEND_ROOT / "agents" / "wiki" / "docs" / "uzivatelska-prirucka.md"
+USER_GUIDE_TITLE = "Uživatelská příručka"
 
 _HEADING_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 # Markdown odkaz na jiný .md soubor -> jen jeho text, ať se LLM nedostane k cestám
@@ -76,11 +81,31 @@ def load_wiki_docs(docs_dir: Path, loader: MarkdownLoader) -> list[WikiPageData]
     return pages
 
 
+def load_user_guide(path: Path, loader: MarkdownLoader) -> list[WikiPageData]:
+    """
+    Načte uživatelskou příručku jako jednu stránku pro wiki chat.
+    """
+    if not path.is_file():
+        logger.warning(f"Uzivatelska prirucka {path} neexistuje")
+        return []
+
+    return [
+        WikiPageData(
+            title=USER_GUIDE_TITLE,
+            file_path=str(path),
+            content=loader.load(str(path)),
+        )
+    ]
+
+
 def load_pages_node(state: WikiAgentState) -> WikiAgentState:
     """
-    Načte wiki.md modulů backendu do state.
+    Načte wiki.md modulů backendu a uživatelskou příručku do state.
     """
-    pages = load_wiki_docs(WIKI_DOCS_DIR, MarkdownLoader())
+    loader = MarkdownLoader()
+    pages = load_wiki_docs(WIKI_DOCS_DIR, loader) + load_user_guide(
+        USER_GUIDE_PATH, loader
+    )
 
     return {
         **state,

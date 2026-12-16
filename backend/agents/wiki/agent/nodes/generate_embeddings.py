@@ -1,13 +1,42 @@
-"""Node pro generování embeddingů z wiki.md stránek."""
+"""Node pro generování embeddingů z wiki stránek (wiki.md a uživatelská příručka)."""
 
 import logging
 from langchain_core.documents.base import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import (
+    MarkdownHeaderTextSplitter,
+    RecursiveCharacterTextSplitter,
+)
 
 from agents.wiki.agent.state import WikiAgentState, WikiPageData
 from agents.wiki.vector_store import get_wiki_vector_store
 
 logger = logging.getLogger(__name__)
+
+# Úrovně nadpisů, podle kterých se stránka dělí na sekce (kapitola, podkapitola)
+_HEADERS = [("#", "h1"), ("##", "h2")]
+
+_header_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=_HEADERS)
+_text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)
+
+
+def split_page(page: WikiPageData) -> list[str]:
+    """Rozdělí stránku na chunky podle nadpisů a delší sekce ještě podle délky.
+
+    """
+    chunks: list[str] = []
+    for section in _header_splitter.split_text(page.content):
+        # nadpis "# " u wiki.md je zároveň titulek stránky - neopakovat ho
+        path = [page.title] + [
+            section.metadata[key]
+            for _, key in _HEADERS
+            if key in section.metadata and section.metadata[key] != page.title
+        ]
+        prefix = " › ".join(path)
+        chunks += [
+            f"{prefix}\n\n{text}"
+            for text in _text_splitter.split_text(section.page_content)
+        ]
+    return chunks
 
 
 def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
@@ -32,14 +61,8 @@ def generate_embeddings_node(state: WikiAgentState) -> WikiAgentState:
     vector_store.delete_collection()
     vector_store.create_collection()
 
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=500,
-        chunk_overlap=100,
-        add_start_index=True,
-    )
-
     for page in pages:
-        texts: list[str] = text_splitter.split_text(page.content)
+        texts: list[str] = split_page(page)
         if not texts:
             continue
 
