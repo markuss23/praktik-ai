@@ -36,6 +36,6 @@ test("TS-GAR-009 Publikování schváleného kurzu garantem (Garantor)", async (
   await expect(page.getByRole("button", { name: new RegExp(`^Schváleno Publikováno ${KURZ_2} `) }).first()).toBeVisible();
 
   // And: kurz je v katalogu kurzů
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   await expect(page.getByRole("heading", { name: KURZ_2, level: 3 })).toBeVisible({ timeout: 30_000 });
 });

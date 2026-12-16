@@ -93,6 +93,7 @@ Podrobně v [docs/architecture.md](docs/architecture.md).
 | Vývojáři | [CONTRIBUTING.md](CONTRIBUTING.md): vývoj, migrace, lint, CI |
 | Architektura | [docs/architecture.md](docs/architecture.md): služby, role, struktura |
 | Moduly | README vedle kódu, přehled v [CONTRIBUTING.md](CONTRIBUTING.md#dokumentace-modulů) |
+| Nápady | [docs/ideas.md](docs/ideas.md): návrhy na další vývoj |
 
 ## Přispívání
 

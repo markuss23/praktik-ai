@@ -44,11 +44,12 @@ Prefix `/api/v1`. „Kdo“ = minimální role na routeru, další kontroly viz 
 | POST | `/agents/generate-module-podcast` | `generate_module_podcast` | `lector` | Spustí generování podcastu modulu a vrátí aktuální průběh. |
 | GET | `/agents/module-podcast-progress/{module_id}` | `get_module_podcast_generation_progress` | `lector` | Průběh podcastu, po dokončení i `result` (`lines_count`, `file_path`). |
 
-### Myšlenková mapa a embeddingy (`mindmap_generator`, `embedding_generator`, synchronně)
+### Myšlenková mapa, kartičky a embeddingy (`mindmap_generator`, `flashcards_generator`, `embedding_generator`, synchronně)
 
 | Metoda | Cesta | `operation_id` | Kdo | Co dělá |
 | --- | --- | --- | --- | --- |
 | POST | `/agents/generate-module-mindmap` | `generate_module_mindmap` | `lector` | Vygeneruje a uloží myšlenkovou mapu modulu. Vrací strom i `mindmap_mermaid`. |
+| POST | `/agents/generate-module-flashcards` | `generate_module_flashcards` | `lector` | Vygeneruje a uloží kartičky otázka/odpověď k modulu. Vrací `flashcards`. |
 | POST | `/agents/generate-course-embeddings` | `generate_course_embeddings` | `lector` | Vygeneruje embeddingy learn bloků schváleného kurzu. |
 
 ### Chaty a wiki (`mentor`, `wiki/mentor`, `wiki/agent`, synchronně)
@@ -92,7 +93,7 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 
 | Akce | Role | Další kontrola |
 | --- | --- | --- |
-| Generování kurzu, obrázky, podcast, myšlenková mapa, jejich progress | `lector` | `validate_owner_or_superadmin`. Garant k cizímu kurzu nesmí (403). |
+| Generování kurzu, obrázky, podcast, myšlenková mapa, kartičky, jejich progress | `lector` | `validate_owner_or_superadmin`. Garant k cizímu kurzu nesmí (403). |
 | Seznam běžících generování | `lector` | Superadmin vše, ostatní jen kurzy s `owner_id` = uživatel. Garant tu nemá výjimku. |
 | Embeddingy | `lector` | Vlastník kurzu, jinak `validate_guarantor_or_superadmin`. Garant smí i k cizímu kurzu. |
 | Mentor chat | přihlášený | `check_enrollment(bypass_for_owner=True)`. Bez zápisu jen vlastník kurzu a superadmin. Garant a cizí lektor musí být zapsaní (403). |
@@ -107,9 +108,10 @@ Obrázky a podcast jdou stejně, jen s vlastním klíčem. POST vrací rovnou ak
 - Druhé spuštění, když generování běží, nic nespustí. Platí napříč workery (`try_start`) pro kurz, obrázky i podcast. Kurz vrátí stejnou odpověď (jen `title`), obrázek a podcast aktuální průběh.
 - Cover kurzu: `assert_course_editable` před spuštěním i znovu před uložením (400). Kurz mezitím odeslaný ke schválení obrázek nepřepíše. Cover se generuje jako čtverec 1:1 (1024×1024), projde `normalize_course_image` (512×512 WebP) a nastaví se kurzu. Na frontendu se zobrazuje jako ikona 80 px.
 - Podcast modulu: `assert_course_editable` před spuštěním i před uložením (400). WAV jde do `module-podcasts/<id>/podcast.wav` (přepíše se). Cesta a přepis jdou do `module.podcast_path` / `podcast_transcript`. Stažení jako `<název modulu>.wav` přes `GET /modules/{id}/podcast` (viz [`modules`](../modules/README.md)).
-- Podcast i myšlenková mapa čtou jen první learn block modulu (`next(iter(module.learn_blocks))`).
+- Podcast, myšlenková mapa i kartičky čtou jen první learn block modulu (`next(iter(module.learn_blocks))`).
 - Podcast: modul bez obsahu learn blocku se zjistí až v background tasku. Progress skončí `failed`, POST vrací normálně průběh.
 - Myšlenková mapa: `assert_course_editable` (400). Modul bez obsahu learn blocku = 400. Nepoužitelný výstup AI (`ValueError`) = 502, nic se neuloží. Strom se uloží do `module.mindmap` a přepíše starý.
+- Kartičky: stejné kontroly jako myšlenková mapa (400, 502). Kartičky, které neprojdou `is_bad_card`, se vyřadí. Zbylé ohodnotí LLM soudce: vadné přeformuluje, nebo vyřadí. Když nezbude žádná, je to 502. Selhání soudce generování neshodí. Sada se uloží do `module.flashcards` a přepíše starou.
 - Embeddingy jen pro kurz ve stavu `approved`, jinak 400.
 - Mentor chat jen v aktivním kurzu ve stavu `approved` nebo `archived`, jinak 400.
 - Mentor chat: `scope=module` potřebuje `learn_block_id`, `scope=course` stačí `course_id`. Chybějící ID = 400. Learn block z jiného kurzu = 400.

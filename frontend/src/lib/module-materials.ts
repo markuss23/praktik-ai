@@ -1,6 +1,6 @@
-import type { MindMap, Module } from '@/api';
+import type { Flashcard, MindMap, Module } from '@/api';
 
-// Podcast a myslenkova mapa modulu, sdilene adminem, studentem i nahledem
+// Podcast, myslenkova mapa a karticky modulu, sdilene adminem, studentem i nahledem
 
 export type PodcastSpeaker = 'host' | 'expert';
 
@@ -14,8 +14,8 @@ export const PODCAST_SPEAKER_LABELS: Record<PodcastSpeaker, string> = {
   expert: 'Expert',
 };
 
-// Data podcastu a mapy, ktera admin drzi u kazdeho modulu
-export type ModuleMaterials = Pick<Module, 'podcastTranscript' | 'mindmap'>;
+// AI materialy, ktere admin drzi u kazdeho modulu
+export type ModuleMaterials = Pick<Module, 'podcastTranscript' | 'mindmap' | 'flashcards'>;
 
 // API vraci prepis jako volne objekty; nevalidni radky se zahodi
 export function parsePodcastTranscript(raw: Module['podcastTranscript']): PodcastLine[] {
@@ -41,6 +41,15 @@ export function hasMindmap(module: ModuleMaterials | null | undefined): boolean 
 export function estimatePodcastMinutes(lines: PodcastLine[]): number {
   const words = lines.reduce((sum, line) => sum + line.text.split(/\s+/).filter(Boolean).length, 0);
   return Math.max(1, Math.round(words / 150));
+}
+
+// Karticky s prazdnou otazkou nebo odpovedi se nezobrazuji
+export function flashcardsOf(module: Pick<ModuleMaterials, 'flashcards'> | null | undefined): Flashcard[] {
+  return (module?.flashcards?.cards ?? []).filter((c) => c.question.trim() && c.answer.trim());
+}
+
+export function hasFlashcards(module: Pick<ModuleMaterials, 'flashcards'> | null | undefined): boolean {
+  return flashcardsOf(module).length > 0;
 }
 
 export function mindmapStats(map: MindMap): { topics: number; concepts: number } {

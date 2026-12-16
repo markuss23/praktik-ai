@@ -340,6 +340,11 @@ export async function generateModuleMindmap(moduleId: number) {
   return agentsApi.generateModuleMindmap({ moduleId });
 }
 
+// Karticky modulu: generator a LLM soudce v jednom requestu, odpoved uz obsahuje ulozenou sadu
+export async function generateModuleFlashcards(moduleId: number) {
+  return agentsApi.generateModuleFlashcards({ moduleId });
+}
+
 // WAV podcastu jako blob; endpoint chce Bearer token, takze <audio src> primo nejde
 export async function fetchModulePodcast(moduleId: number): Promise<Blob> {
   const token = await getValidAccessToken();

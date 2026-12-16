@@ -20,9 +20,9 @@ import {
 import { useRole } from '@/hooks/useRole';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { REVIEW_COUNT_EVENT } from '@/components/admin/AdminSidebar';
-import { ArrowLeft, ArrowRight, BookOpenText, Check, CheckCircle, Dumbbell, Gavel, Headphones, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpenText, Check, CheckCircle, Dumbbell, Gavel, Info, Sparkles } from 'lucide-react';
 import { ReviewModuleMaterials } from '@/components/admin/ReviewModuleMaterials';
-import { hasMindmap, hasPodcast } from '@/lib/module-materials';
+import { hasFlashcards, hasMindmap, hasPodcast } from '@/lib/module-materials';
 import {
   Alert,
   AlertDescription,
@@ -220,7 +220,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
   const totalBlocks = learnBlocks.length;
   const currentBlock = learnBlocks[blockIndex];
   const currentBlockHtml = useMemo(() => sanitizeHtml(currentBlock?.content ?? ''), [currentBlock?.content]);
-  const selectedHasMaterials = !!selectedModule && (hasPodcast(selectedModule) || hasMindmap(selectedModule));
+  const selectedHasMaterials = !!selectedModule && (hasPodcast(selectedModule) || hasMindmap(selectedModule) || hasFlashcards(selectedModule));
 
   // Části ke kontrole (bez Rozhodnutí)
   const parts: ReviewPart[] = [
@@ -289,7 +289,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
         : activeTab === 'handbook'
           ? blockIndex < totalBlocks - 1
             ? 'Další stránka'
-            : selectedHasMaterials ? 'Pokračovat na podcast a mapu' : 'Pokračovat na procvičování'
+            : selectedHasMaterials ? 'Pokračovat na AI materiály' : 'Pokračovat na procvičování'
           : activeTab === 'materials'
             ? 'Pokračovat na procvičování'
             : moduleIndex < modules.length - 1 ? 'Další modul' : 'Pokračovat na závěrečný test';
@@ -319,7 +319,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
     if (step === 'decision') return { label: 'Celý kurz', moduleId: firstModuleId, contentType: COURSE_GENERAL_FEEDBACK };
     if (!selectedModule) return { label: '' };
     if (activeTab === 'practice') return { label: 'Procvičování', moduleId: selectedModule.moduleId, contentType: 'practice' };
-    if (activeTab === 'materials') return { label: 'Podcast a mapa', moduleId: selectedModule.moduleId, contentType: AI_MATERIALS_FEEDBACK };
+    if (activeTab === 'materials') return { label: 'AI materiály', moduleId: selectedModule.moduleId, contentType: AI_MATERIALS_FEEDBACK };
     return totalBlocks > 0
       ? {
           label: `Příručka – str. ${blockIndex + 1}`,
@@ -534,8 +534,8 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
                 </TabsTrigger>
                 {selectedHasMaterials && (
                   <TabsTrigger value="materials" className={MODULE_TAB}>
-                    <Headphones size={14} />
-                    Podcast a mapa
+                    <Sparkles size={14} />
+                    AI materiály
                   </TabsTrigger>
                 )}
                 <TabsTrigger value="practice" className={MODULE_TAB}>

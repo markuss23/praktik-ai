@@ -11,6 +11,8 @@ import { AiTutorChat } from "@/components/admin/AiTutorChat";
 import { TutorProvider } from "@/components/module/TutorProvider";
 import { ModuleMaterialsCard } from "@/components/module/ModuleMaterialsCard";
 import { MindMapTutorDialog } from "@/components/module/MindMapDialog";
+import { FlashcardsDialog } from "@/components/module/FlashcardsDialog";
+import { flashcardsOf } from "@/lib/module-materials";
 import { Alert, AlertTitle, AlertDescription, PageSpinner, Button, ModuleCategories } from "@/components/ui";
 import { motion, AnimatePresence } from "motion/react";
 import PracticeTab from "@/components/module/PracticeTab";
@@ -76,6 +78,7 @@ export default function ModulePage() {
   const [reviewMode, setReviewMode] = useState(false);
   const [accessLock, setAccessLock] = useState<ModuleLock | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [flashcardsOpen, setFlashcardsOpen] = useState(false);
 
   // Transition animation
   const [transitioning, setTransitioning] = useState(false);
@@ -503,7 +506,9 @@ export default function ModulePage() {
                     moduleTitle={module.title}
                     podcastTranscript={module.podcastTranscript}
                     mindmap={module.mindmap}
+                    flashcards={module.flashcards}
                     onOpenMap={() => setMapOpen(true)}
+                    onOpenFlashcards={() => setFlashcardsOpen(true)}
                   />
                   <AiTutorChat />
                 </>
@@ -675,6 +680,13 @@ export default function ModulePage() {
           moduleTitle={module.title}
         />
       )}
+
+      <FlashcardsDialog
+        open={flashcardsOpen}
+        onOpenChange={setFlashcardsOpen}
+        cards={flashcardsOf(module)}
+        moduleTitle={module.title}
+      />
     </div>
     </TutorProvider>
   );

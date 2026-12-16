@@ -1,0 +1,26 @@
+name: Backend testy
+
+# pytest backendu proti čisté Postgres DB. Nastavení DB a dummy klíče jsou v backend/tests/conftest.py.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:0.8.1-pg18-trixie # stejný jako v compose.yml
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432 # stejný port jako lokálně
+        # Počká, až Postgres přijímá spojení
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v6
+      - name: Spustit testy
+        run: cd backend && uv sync --group dev && uv run pytest

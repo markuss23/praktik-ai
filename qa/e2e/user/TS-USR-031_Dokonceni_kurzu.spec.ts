@@ -49,7 +49,7 @@ test("TS-USR-031 Modul 2 – příručka, pretest, procvičování a test (User)
   // Given: modul 1 je dokončený – detail kurzu ukazuje modul 2 jako aktuální
   await otevritKurz(page, KURZ);
   await expect(page.getByText("Dokončeno").first()).toBeVisible();
-  await page.getByRole("link", { name: /Aktuálně studujete/ }).first().click();
+  await page.getByRole("link").filter({ hasText: "Aktuálně studujete" }).first().click();
   await expect(page.getByRole("button", { name: /^Příručka/ })).toBeVisible({ timeout: 30_000 });
 
   // When: dočte příručku a splní pretest modulu 2

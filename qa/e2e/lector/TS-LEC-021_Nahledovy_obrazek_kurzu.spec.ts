@@ -3,6 +3,7 @@ import { KURZ_UPRAVY, editorKurzu, prihlasit } from "../pomocne";
 
 // Generování stojí kredit AI – obrázek se generuje jen, když kurz ještě má výchozí obrázek.
 test("TS-LEC-021 Náhledový obrázek kurzu – generování AI (Lector)", async ({ page }) => {
+  test.skip(true, "AI náhledové obrázky jsou ve frontendu dočasně vypnuté (commit 1ea89d0) – po zapnutí smazat");
   test.setTimeout(6 * 60_000);
 
   // Given: lektor má rozpracovaný kurz a je v editoru na kroku Souhrn

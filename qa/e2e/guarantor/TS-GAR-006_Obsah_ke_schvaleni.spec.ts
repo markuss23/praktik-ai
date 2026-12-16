@@ -11,20 +11,19 @@ test("TS-GAR-006 Obsah ke schválení – kurzy a materiály (Garantor) @priruck
   const polozka = page.getByRole("link", { name: /Ke schválení/ });
   await polozka.click();
 
-  // Then: zobrazí se záložky Kurzy a Materiály a skupiny Ke kontrole a Schváleno
+  // Then: zobrazí se záložky Kurzy a Materiály a skupina Ke kontrole (Schváleno jen když nějaký schválený kurz je)
   await expect(page).toHaveURL(/\/admin\/review/);
   const kurzy = page.getByRole("tab", { name: "Kurzy" });
   const materialy = page.getByRole("tab", { name: "Materiály" });
   await expect(kurzy).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /^Ke kontrole/ })).toBeVisible();
-  const schvaleno = page.getByRole("button", { name: /^Schváleno \(\d+(, nepublikováno \d+)?\)$/ });
-  await expect(schvaleno).toBeVisible();
+  const keKontrole = page.getByRole("heading", { name: /^Ke kontrole/ });
+  await expect(keKontrole).toBeVisible();
 
   // And: u kurzu ke kontrole je autor a tlačítko Zkontrolovat
   const karta = page.getByRole("button", { name: new RegExp(`^Ke kontrole ${KURZ_KONTROLA} `) }).first();
   await expect(karta).toContainText("Autor:");
   const zacit = karta.getByRole("button", { name: /^Zkontrolovat( opravy)?$/ });
-  await snimek(page, "guarantor/01-ke-schvaleni.png", { region: [polozka, materialy, schvaleno], annotate: [polozka, kurzy, materialy, zacit] });
+  await snimek(page, "guarantor/01-ke-schvaleni.png", { region: [polozka, materialy, keKontrole], annotate: [polozka, kurzy, materialy, zacit] });
 
   // When: přepne na záložku Materiály
   await materialy.click();

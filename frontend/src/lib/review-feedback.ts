@@ -14,7 +14,7 @@ export const COURSE_SUMMARY_FEEDBACK_LABEL = "Souhrn kurzu";
 export const COURSE_FINAL_FEEDBACK = "course_final";
 export const COURSE_GENERAL_FEEDBACK = "course_general";
 
-// Komentar k podcastu a myslenkove mape modulu (zalozka Podcast a mapa ve schvalovani)
+// Komentar k AI materialum modulu: podcast, myslenkova mapa, karticky (zalozka AI materialy ve schvalovani)
 export const AI_MATERIALS_FEEDBACK = "ai_materials";
 
 const COURSE_LEVEL_LABELS: Record<string, string> = {
@@ -60,7 +60,7 @@ export function reviewFeedbackLabel(
   } else if (fb.contentType === "practice") {
     parts.push(fb.contentRef ? `Procvičování – ot. ${fb.contentRef}` : "Procvičování");
   } else if (fb.contentType === AI_MATERIALS_FEEDBACK) {
-    parts.push("Podcast a mapa");
+    parts.push("AI materiály");
   }
   return parts.length > 0 ? parts.join(" / ") : null;
 }

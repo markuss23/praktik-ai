@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronLeft, ChevronRight, Headphones, Loader2, Network, Plus, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GalleryVerticalEnd, Headphones, Loader2, Network, Plus, Trash2, X } from 'lucide-react';
 import { Button, Hint } from '@/components/ui';
 import { useAdminNavigation } from '@/hooks/useAdminNavigation';
 import { BTN_KEEP_BOX, cn, czechPlural } from '@/lib/utils';
@@ -272,8 +272,8 @@ export interface StepModuleItem {
   onDelete?: () => void;
   /** Doplňkový obsah pod vybraným modulem (např. odkazy na otázky). */
   extra?: React.ReactNode;
-  // Ikony u modulu, ktery uz ma podcast nebo myslenkovou mapu
-  materials?: { podcast: boolean; mindmap: boolean };
+  // Ikony u modulu, ktery uz ma podcast, myslenkovou mapu nebo karticky
+  materials?: { podcast: boolean; mindmap: boolean; flashcards?: boolean };
 }
 
 interface StepModuleListProps {
@@ -314,13 +314,14 @@ export function StepModuleList({ items, onAdd }: StepModuleListProps) {
                   {item.title || 'Bez názvu'}
                   {item.isNew && <span className="ml-1.5 text-xs text-warning">(nový)</span>}
                 </span>
-                {(item.materials?.podcast || item.materials?.mindmap) && (
-                  <Hint label={[item.materials.podcast && 'Má podcast', item.materials.mindmap && 'Má myšlenkovou mapu'].filter(Boolean).join(', ')}>
+                {(item.materials?.podcast || item.materials?.mindmap || item.materials?.flashcards) && (
+                  <Hint label={[item.materials.podcast && 'Má podcast', item.materials.mindmap && 'Má myšlenkovou mapu', item.materials.flashcards && 'Má kartičky'].filter(Boolean).join(', ')}>
                     <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
                       {item.materials.podcast && <Headphones className="size-3" aria-hidden="true" />}
                       {item.materials.mindmap && <Network className="size-3" aria-hidden="true" />}
+                      {item.materials.flashcards && <GalleryVerticalEnd className="size-3" aria-hidden="true" />}
                       <span className="sr-only">
-                        {[item.materials.podcast && 'má podcast', item.materials.mindmap && 'má myšlenkovou mapu'].filter(Boolean).join(', ')}
+                        {[item.materials.podcast && 'má podcast', item.materials.mindmap && 'má myšlenkovou mapu', item.materials.flashcards && 'má kartičky'].filter(Boolean).join(', ')}
                       </span>
                     </span>
                   </Hint>

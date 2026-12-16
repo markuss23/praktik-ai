@@ -4,9 +4,9 @@ import { KURZ_STUDENT, kartaKurzu, prihlasit } from "../pomocne";
 test("TS-USR-012 Detail kurzu a zápis do kurzu (User)", async ({ page }) => {
   // Given: uživatel je přihlášen a ukázkový kurz je publikovaný
   await prihlasit(page, "USER");
-  await page.goto("/courses");
+  await page.goto("/kurzy");
   const karta = kartaKurzu(page, KURZ_STUDENT);
-  await expect(page.locator('a[href^="/courses/"]').first().or(page.getByText("Žádné kurzy nejsou k dispozici."))).toBeVisible();
+  await expect(page.locator('a[href^="/courses/"]').first().or(page.getByText("Zatím tu nejsou žádné kurzy"))).toBeVisible();
   test.skip(!(await karta.isVisible()), `Kurz „${KURZ_STUDENT}“ není publikovaný – chybí testovací data`);
 
   // When: otevře detail kurzu

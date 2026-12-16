@@ -19,6 +19,7 @@ Netechnický popis pro uživatele (indexuje ho wiki chat): [wiki.md](wiki.md).
 | Podcast | `podcast_path` (WAV v SeaweedFS) a `podcast_transcript` (`[{speaker, text}]`). Generuje ho AI na vyžádání lektora, viz [`agents`](../agents/README.md). `null` = modul podcast nemá. |
 | Obrázek | `image_path` (soubor v SeaweedFS). AI generování obrázků modulů bylo odstraněné, sloupec drží jen dříve vygenerované obrázky. `null` = modul obrázek nemá. |
 | Myšlenková mapa | `mindmap` (JSONB strom `{root, branches: [{label, children}]}`) a odvozené `mindmap_mermaid` (text pro mermaid `mindmap`, skládá `to_mermaid` při odpovědi). Generuje ji AI na vyžádání lektora, viz [`agents`](../agents/README.md). Přes API ji nejde upravit, jen přegenerovat. `null` = modul ji nemá. |
+| Kartičky | `flashcards` (JSONB `{cards: [{question, answer}]}`). Generuje je AI na vyžádání lektora, viz [`agents`](../agents/README.md). Přes API je nejde upravit, jen přegenerovat. `null` = modul je nemá. |
 | `is_active` | Soft delete. |
 
 ## Endpointy
@@ -76,5 +77,5 @@ Všechny endpointy vyžadují přihlášení. Zápisy vyžadují roli aspoň `le
 | --- | --- |
 | `routers.py` | Endpointy. Řeší viditelnost pro studenty (`is_staff`, `ensure_course_visible`). |
 | `controllers.py` | CRUD (smazání je soft delete), stažení podcastu, validace a sync neurovědních principů. KRAUU a Bloom sync je v `catalogs/controllers.py`. |
-| `schemas.py` | `ModuleCreate`, `ModuleUpdate`, `Module` (vrací i learn bloky, rozbalené číselníky, `podcast_transcript`, `mindmap` a `mindmap_mermaid`). |
+| `schemas.py` | `ModuleCreate`, `ModuleUpdate`, `Module` (vrací i learn bloky, rozbalené číselníky, `podcast_transcript`, `mindmap`, `mindmap_mermaid` a `flashcards`). |
 | `../../models.py` | `Module`, `ModuleNeuroPrinciple`, `ModuleKrauuCompetence`, `ModuleBloomLevel`. |

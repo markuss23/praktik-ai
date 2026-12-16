@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Check, Info, Loader2, Maximize2, RefreshCw, Sparkles } from 'lucide-react';
-import type { MindMap as MindMapData } from '@/api';
+import type { Flashcards as FlashcardsData, MindMap as MindMapData } from '@/api';
 import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Skeleton, useToast } from '@/components/ui';
+import { FlashcardList } from '@/components/module/Flashcards';
+import { FlashcardsDialog } from '@/components/module/FlashcardsDialog';
 import { MindMap } from '@/components/module/MindMap';
 import { MindMapViewDialog } from '@/components/module/MindMapDialog';
 import { PodcastPlayer } from '@/components/module/PodcastPlayer';
 import { PodcastTranscriptList } from '@/components/module/PodcastTranscript';
-import { generateModuleMindmap } from '@/lib/api-client';
+import { generateModuleFlashcards, generateModuleMindmap } from '@/lib/api-client';
 import { readApiErrorDetail } from '@/lib/api-error';
-import { hasMindmap, hasPodcast, parsePodcastTranscript, type ModuleMaterials } from '@/lib/module-materials';
-import { cn } from '@/lib/utils';
+import { flashcardsOf, hasMindmap, hasPodcast, parsePodcastTranscript, type ModuleMaterials } from '@/lib/module-materials';
+import { cn, czechPlural } from '@/lib/utils';
 import { MODULE_PODCAST_FINISHED_EVENT, useModulePodcastGeneration, type ModulePodcastFinishedDetail } from './ModulePodcastGenerationProvider';
 
 // Kroky podcastu podle backendu (step 1-4); popis aktualniho kroku prijde v progress.label
@@ -22,7 +24,7 @@ const PODCAST_STEPS = [
   'Uložení podcastu',
 ];
 
-export type AiMaterialsView = 'podcast' | 'map';
+export type AiMaterialsView = 'podcast' | 'map' | 'flashcards';
 
 interface ModuleAiMaterialsPanelProps {
   view: AiMaterialsView;
@@ -36,10 +38,11 @@ interface ModuleAiMaterialsPanelProps {
   // Ulozeni selhalo; chybu (validace, toast) uz ukazal editor, panel jen preda rizeni
   onSaveFailed: () => void;
   onMindmapGenerated: (moduleId: number, mindmap: MindMapData) => void;
+  onFlashcardsGenerated: (moduleId: number, flashcards: FlashcardsData) => void;
 }
 
 export function ModuleAiMaterialsPanel({
-  view, moduleId, moduleTitle, materials, blockReason, ensureSaved, onSaveFailed, onMindmapGenerated,
+  view, moduleId, moduleTitle, materials, blockReason, ensureSaved, onSaveFailed, onMindmapGenerated, onFlashcardsGenerated,
 }: ModuleAiMaterialsPanelProps) {
   const toast = useToast();
   const podcastGen = useModulePodcastGeneration();
@@ -50,6 +53,10 @@ export function ModuleAiMaterialsPanel({
   const [mapBusy, setMapBusy] = useState<Set<number>>(new Set());
   const [mapErrors, setMapErrors] = useState<Record<number, string>>({});
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
+  // Karticky stejne jako mapa: synchronni request, stav po modulech
+  const [cardsBusy, setCardsBusy] = useState<Set<number>>(new Set());
+  const [cardsErrors, setCardsErrors] = useState<Record<number, string>>({});
+  const [cardsDialogOpen, setCardsDialogOpen] = useState(false);
   // Novy podcast = nove audio, prehravac se proto vytvori znovu
   const [podcastVersion, setPodcastVersion] = useState(0);
 
@@ -60,6 +67,9 @@ export function ModuleAiMaterialsPanel({
   const mindmap = hasMindmap(materials) ? materials?.mindmap ?? null : null;
   const mapGenerating = mapBusy.has(moduleId);
   const mapError = mapErrors[moduleId] ?? null;
+  const cards = useMemo(() => flashcardsOf(materials), [materials]);
+  const cardsGenerating = cardsBusy.has(moduleId);
+  const cardsError = cardsErrors[moduleId] ?? null;
   const startingPodcast = podcastStarting.has(moduleId);
   const podcastUnloaded = podcastGen.isUnloaded(moduleId);
   const [reloadingPodcast, setReloadingPodcast] = useState(false);
@@ -140,8 +150,33 @@ export function ModuleAiMaterialsPanel({
     }
   };
 
-  const generateButton = (label: string, onClick: () => void, busy: boolean) => (
-    <Button variant="brand" onClick={onClick} disabled={!!blockReason || busy}>
+  const generateFlashcards = async () => {
+    const id = moduleId;
+    setCardsBusy((prev) => new Set(prev).add(id));
+    setCardsErrors((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    try {
+      if (!(await saveFirst())) return;
+      const result = await generateModuleFlashcards(id);
+      onFlashcardsGenerated(id, result.flashcards);
+    } catch (err) {
+      const detail = (await readApiErrorDetail(err)) ?? 'AI teď neodpověděla, zkuste to prosím znovu.';
+      setCardsErrors((prev) => ({ ...prev, [id]: detail }));
+    } finally {
+      setCardsBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  // Karticky bez gradientu: plna admin akce z kitu (brand-solid)
+  const generateButton = (label: string, onClick: () => void, busy: boolean, variant: 'brand' | 'brand-solid' = 'brand') => (
+    <Button variant={variant} onClick={onClick} disabled={!!blockReason || busy}>
       {busy ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
       {label}
     </Button>
@@ -287,22 +322,95 @@ export function ModuleAiMaterialsPanel({
     </section>
   );
 
+  const renderFlashcards = () => (
+    <section className="flex flex-col gap-4">
+      <div>
+        <h3 className="text-base font-semibold text-foreground">Kartičky na opakování</h3>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          AI z textu modulu vytvoří 10 až 20 kartiček otázka a odpověď a druhým průchodem je zkontroluje. Studenti si je otáčejí v panelu modulu.
+        </p>
+      </div>
+
+      {cardsError && (
+        <Alert variant="error">
+          <AlertCircle />
+          <AlertTitle>Kartičky se nepodařilo vytvořit</AlertTitle>
+          <AlertDescription>{cardsError}</AlertDescription>
+        </Alert>
+      )}
+
+      {cards.length > 0 ? (
+        <div className={cn('flex flex-col gap-2 transition-opacity', cardsGenerating && 'opacity-50')} aria-busy={cardsGenerating}>
+          <p className="text-sm font-semibold text-foreground">
+            {cards.length} {czechPlural(cards.length, 'kartička', 'kartičky', 'kartiček')}
+          </p>
+          <FlashcardList cards={cards} className="max-h-[28rem] overflow-y-auto" />
+        </div>
+      ) : cardsGenerating ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-border p-4" role="status" aria-label="Generuji kartičky">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3.5 w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {cards.length > 0 ? (
+        <div className="flex flex-col items-start gap-3">
+          {hint(blockReason ?? 'Kartičky nejde ručně upravit, jen vygenerovat znovu. Po úpravě textu se samy neaktualizují.')}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setCardsDialogOpen(true)}>
+              <Maximize2 data-icon="inline-start" />
+              Vyzkoušet jako student
+            </Button>
+            {regenerateButton(() => setConfirm('flashcards'), cardsGenerating, 'Generuji kartičky…')}
+          </div>
+        </div>
+      ) : (
+        <div className={cn('flex flex-col items-start gap-3', !cardsGenerating && 'rounded-xl border border-dashed border-border p-5')}>
+          {generateButton(cardsGenerating ? 'Generuji kartičky…' : 'Vygenerovat kartičky', () => void generateFlashcards(), cardsGenerating, 'brand-solid')}
+          <p className="text-xs text-muted-foreground">{blockReason ?? 'Trvá obvykle do minuty.'}</p>
+        </div>
+      )}
+
+      {cards.length > 0 && (
+        <FlashcardsDialog open={cardsDialogOpen} onOpenChange={setCardsDialogOpen} cards={cards} moduleTitle={moduleTitle} />
+      )}
+    </section>
+  );
+
+  const confirmText: Record<AiMaterialsView, { title: string; message: string }> = {
+    podcast: {
+      title: 'Vygenerovat podcast znovu?',
+      message: 'Nový podcast nahradí ten současný i s přepisem. Generování běží na serveru 1 až 3 minuty.',
+    },
+    map: {
+      title: 'Vygenerovat mapu znovu?',
+      message: 'Nová mapa nahradí tu současnou. Studenti uvidí hned novou verzi.',
+    },
+    flashcards: {
+      title: 'Vygenerovat kartičky znovu?',
+      message: 'Nová sada nahradí všechny současné kartičky. Studenti uvidí hned novou verzi.',
+    },
+  };
+
   return (
     <>
-      {view === 'podcast' ? renderPodcast() : renderMap()}
+      {view === 'podcast' ? renderPodcast() : view === 'map' ? renderMap() : renderFlashcards()}
       <ConfirmModal
         isOpen={confirm !== null}
         variant="warning"
-        title={confirm === 'map' ? 'Vygenerovat mapu znovu?' : 'Vygenerovat podcast znovu?'}
-        message={confirm === 'map'
-          ? 'Nová mapa nahradí tu současnou. Studenti uvidí hned novou verzi.'
-          : 'Nový podcast nahradí ten současný i s přepisem. Generování běží na serveru 1 až 3 minuty.'}
+        title={confirm ? confirmText[confirm].title : ''}
+        message={confirm ? confirmText[confirm].message : ''}
         confirmLabel="Vygenerovat znovu"
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const target = confirm;
           setConfirm(null);
           if (target === 'map') void generateMap();
+          else if (target === 'flashcards') void generateFlashcards();
           else void startPodcast();
         }}
       />

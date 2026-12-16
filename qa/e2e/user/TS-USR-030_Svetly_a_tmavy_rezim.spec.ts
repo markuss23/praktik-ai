@@ -8,24 +8,22 @@ test("TS-USR-030 Světlý a tmavý režim v profilu (User)", async ({ page }) =>
   // Given: student je přihlášen a otevře profil
   await prihlasit(page, "USER");
   await page.goto("/profil");
-  const vzhled = page.getByRole("group", { name: "Vzhled" });
-  const svetly = vzhled.getByRole("button", { name: "Světlý" });
-  const tmavy = vzhled.getByRole("button", { name: "Tmavý" });
+  const tmavy = page.getByRole("switch", { name: "Tmavý režim" });
 
   // Then: výchozí je světlý režim
-  await expect(svetly).toHaveAttribute("aria-pressed", "true");
+  await expect(tmavy).not.toBeChecked();
   await expect(html).not.toHaveClass(/\bdark\b/);
 
   // When: zvolí Tmavý
   await tmavy.click();
 
   // Then: aplikace se přepne do tmavého režimu a volba platí i po obnovení a na jiných stránkách
-  await expect(tmavy).toHaveAttribute("aria-pressed", "true");
+  await expect(tmavy).toBeChecked();
   await expect(html).toHaveClass(/\bdark\b/);
   await page.reload();
   await expect(html).toHaveClass(/\bdark\b/);
-  await expect(tmavy).toHaveAttribute("aria-pressed", "true");
-  await page.goto("/courses");
+  await expect(tmavy).toBeChecked();
+  await page.goto("/kurzy");
   await expect(html).toHaveClass(/\bdark\b/);
 
   // When: odhlásí se
@@ -48,11 +46,11 @@ test("TS-USR-030 Světlý a tmavý režim v profilu (User)", async ({ page }) =>
   // Then: má zase svůj tmavý režim
   await expect(html).toHaveClass(/\bdark\b/);
 
-  // When: přepne zpět na Světlý
+  // When: vypne tmavý režim
   await page.goto("/profil");
-  await svetly.click();
+  await tmavy.click();
 
   // Then: tmavý režim zmizí
   await expect(html).not.toHaveClass(/\bdark\b/);
-  await expect(svetly).toHaveAttribute("aria-pressed", "true");
+  await expect(tmavy).not.toBeChecked();
 });

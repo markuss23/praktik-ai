@@ -18,6 +18,7 @@ from api.src.agents.schemas import (
     GenerateCourseResponse,
     GenerateEmbeddingsResponse,
     GenerateImageResponse,
+    GenerateFlashcardsResponse,
     GenerateMindmapResponse,
     GeneratePodcastResponse,
     ImageGenerationProgressResponse,
@@ -54,6 +55,7 @@ from agents.image_generator.service import ImageGenerationResult
 from agents.podcast_generator.service import ModulePodcastGeneratorService
 from agents.mindmap_generator.schemas import to_mermaid
 from agents.mindmap_generator.service import generate_module_mindmap
+from agents.flashcards_generator.service import generate_module_flashcards
 from agents.mentor.service import MentorService
 from agents.wiki.mentor.service import WikiChatService
 from agents.wiki.agent.service import sync_wiki
@@ -527,6 +529,43 @@ async def generate_module_mindmap_endpoint(
     module.mindmap = mindmap.model_dump()
     db.commit()
     return GenerateMindmapResponse(mindmap=mindmap, mindmap_mermaid=to_mermaid(mindmap))
+
+
+@router.post(
+    "/generate-module-flashcards",
+    operation_id="generate_module_flashcards",
+    dependencies=[require_role("lector")],
+)
+async def generate_module_flashcards_endpoint(
+    module_id: int,
+    db: SessionSqlSessionDependency,
+    user: CurrentUser,
+) -> GenerateFlashcardsResponse:
+    """Vygeneruje kartičky modulu (synchronně, jedno LLM volání) a uloží je.
+
+    Opakované volání kartičky přepíše. Studentům je vrací detail modulu.
+    """
+    module = get_or_404(db, models.Module, module_id, detail="Modul nenalezen")
+    validate_owner_or_superadmin(module, user, "modul")
+    assert_course_editable(module.course)
+    learn_block = next(iter(module.learn_blocks), None)
+    if learn_block is None or not learn_block.content:
+        raise HTTPException(
+            status_code=400,
+            detail="Modul nemá obsah, kartičky není z čeho vytvořit.",
+        )
+
+    try:
+        flashcards = await generate_module_flashcards(db, module, learn_block.content)
+    except ValueError as e:
+        logger.warning("Kartičky selhaly: %s", e)
+        raise HTTPException(
+            status_code=502, detail="AI teď neodpověděla, zkus to prosím znovu."
+        ) from e
+
+    module.flashcards = flashcards.model_dump()
+    db.commit()
+    return GenerateFlashcardsResponse(flashcards=flashcards)
 
 
 @router.get(

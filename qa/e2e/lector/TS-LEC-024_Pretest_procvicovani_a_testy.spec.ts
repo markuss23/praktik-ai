@@ -173,7 +173,8 @@ test("TS-LEC-024 Procvičování a test modulu 1 – všechny formáty (Lector)"
   await nastavitPrepinac(page, "Povinné — Sokratovský dialog AI", false);
   await page.getByRole("spinbutton", { name: "Nejméně kol" }).fill("1");
   await page.getByRole("spinbutton", { name: "Nejvíce kol" }).fill("2");
-  // Then: s výchozím elo nejde dialog za 2 kola splnit – karta je „K doplnění“ s vysvětlením
+  await page.getByRole("spinbutton", { name: "Elo ke splnění" }).fill("1200");
+  // Then: s elo ke splnění 1200 nejde dialog za 2 kola splnit – karta je „K doplnění“ s vysvětlením
   await expect(page.getByRole("button", { name: /^Sokratovský dialog AI K doplnění/ })).toBeVisible();
   await expect(page.getByText(/Největší počet kol musí být aspoň \d+, jinak dialog nejde splnit/)).toBeVisible();
   // When: nastaví elo ke splnění na počáteční elo
@@ -249,8 +250,8 @@ test("TS-LEC-024 Validace otázek a odebrání formátu (Lector)", async ({ page
   await pridatFormat(page, "Uzavřené otázky generované AI");
   await page.getByRole("spinbutton", { name: "Počet otázek (AI)" }).fill("21");
 
-  // Then: neplatné části se neuloží (stav není Uloženo)
-  await expect(ulozeno(page)).not.toHaveText("Uloženo", { timeout: 15_000 });
+  // Then: invalid parts are not saved – the status is neither „Uloženo“ nor stuck on „Ukládám…“ (BUG-017)
+  await expect(ulozeno(page)).not.toHaveText(/Uloženo|Ukládám/, { timeout: 15_000 });
 
   // When: v kroku Závěrečný test klikne na Dokončit
   await kroky(page).getByRole("button", { name: /^4 Závěrečný test/ }).click();
@@ -264,7 +265,6 @@ test("TS-LEC-024 Validace otázek a odebrání formátu (Lector)", async ({ page
     /Uzavřené otázky — Otázka 1: vyplňte všechny možnosti$/,
     /Uzavřené otázky generované AI — Počet otázek musí být 1–20$/,
     /Sokratovský dialog AI — Nejmenší počet kol nesmí být větší než největší$/,
-    /Sokratovský dialog AI — Největší počet kol musí být aspoň \d+, jinak dialog nejde splnit$/,
   ]) {
     await expect(chyba(zprava)).toBeVisible();
   }
