@@ -26,7 +26,7 @@ def create_image_graph(
         state_schema: TypedDict state grafu (potomek ImageGeneratorState s vlastním id).
         load_context_node: Node, který z DB naplní ``state["context"]``.
         build_prompt_node: Node, který z kontextu sestaví ``image_spec`` a ``image_prompt``.
-        label: Krátký popis do logu, např. "kurzu" nebo "modulu".
+        label: Krátký popis do logu, např. "kurzu".
     """
     logger.info(f"Vytvářím graf uzlů pro image generator agenta ({label})...")
     workflow = StateGraph(state_schema)

@@ -22,6 +22,8 @@ import {
   COURSE_PALETTE, RANGE_DAYS, RANGE_LABELS, STATUS_COLORS, STATUS_LABELS, TILES_PER_PAGE,
   type CourseStats, type TimeRange, type PublishState,
 } from './components';
+// Sekce kompetencí KRAUU je dočasně skrytá
+// import { KrauuStatsSection } from './krauu/KrauuStatsSection';
 
 interface StatsDashboardProps {
   /** Page heading shown next to the sparkles icon. */
@@ -42,6 +44,8 @@ interface StatsDashboardProps {
    * course detail mounts and `stats.modules` is empty.
    */
   onRequestModules?: (courseId: number) => Promise<Module[]>;
+  // Výsledky podle kompetencí KRAUU (/competences/stats je jen pro superadmina)
+  showCompetenceResults?: boolean;
 }
 
 export function StatsDashboard({
@@ -52,6 +56,8 @@ export function StatsDashboard({
   showOwner = false,
   emptyMessage = 'Zatím nemáte žádné kurzy.',
   onRequestModules,
+  // Sekce kompetencí KRAUU je dočasně skrytá
+  // showCompetenceResults = false,
 }: StatsDashboardProps) {
   // Filters
   const [timeRange, setTimeRange] = useState<TimeRange>('30d');
@@ -205,6 +211,11 @@ export function StatsDashboard({
 
   const focused = focusedCourseId != null ? filtered.find(cs => cs.course.courseId === focusedCourseId) ?? null : null;
   const hasActiveFilters = selectedCourseIds.size > 0 || selectedStatuses.size > 0 || selectedPublishStates.size > 0;
+  // Sekce kompetencí KRAUU je dočasně skrytá
+  // /competences/stats umí filtrovat jen jeden kurz; ostatní filtry se na výsledky nevztahují
+  // const competenceCourse = selectedCourseIds.size === 1
+  //   ? courseStats.find((cs) => selectedCourseIds.has(cs.course.courseId))?.course ?? null
+  //   : null;
 
   // Stable handlers — without these, memoized children (CompactCourseTile, dropdowns)
   // re-render every keystroke because parent passes a fresh inline arrow each render.
@@ -410,7 +421,7 @@ export function StatsDashboard({
                     animationDuration={800}
                   >
                     {statusDistribution.map((entry, i) => (
-                      <Cell key={i} fill={entry.color} stroke="white" strokeWidth={2} />
+                      <Cell key={i} fill={entry.color} stroke="var(--card)" strokeWidth={2} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
@@ -485,6 +496,17 @@ export function StatsDashboard({
               </div>
             </ChartTile>
           </div>
+
+          {
+            // Sekce kompetencí KRAUU je dočasně skrytá
+            // <KrauuStatsSection
+            //   courseStats={filtered}
+            //   modulesPreloaded={!onRequestModules}
+            //   showResults={showCompetenceResults}
+            //   resultsCourse={competenceCourse}
+            //   filtersActive={selectedStatuses.size > 0 || selectedPublishStates.size > 0 || selectedCourseIds.size > 1}
+            // />
+          }
 
           {/* Course tiles header */}
           <motion.div

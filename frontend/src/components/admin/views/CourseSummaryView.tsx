@@ -11,7 +11,8 @@ import {
   type CreationTab, type CourseStep, type ModuleFormData,
 } from '@/components/admin';
 import { StudentPreview } from '@/components/admin/StudentPreview';
-import { CourseImageField } from '@/components/admin/CourseImageField';
+// AI obrázky jsou dočasně vypnuté
+// import { CourseImageField } from '@/components/admin/CourseImageField';
 import { CatalogSelect, Drawer, DrawerContent, Button, Input, Textarea, ModuleCategories } from '@/components/ui';
 import { useAdminNavigation } from '@/hooks/useAdminNavigation';
 import { useCatalogData } from '@/hooks/useCatalogData';
@@ -487,15 +488,18 @@ export function CourseSummaryView({ courseId }: CourseSummaryViewProps) {
                 />
               </div>
 
-              <CourseImageField
-                // Ukládá se hned po vygenerování/odebrání, nezávisle na iložit
-                courseId={courseId}
-                imageUrl={course.imageUrl}
-                onChange={(imageUrl) => setCourse((prev) => (prev ? { ...prev, imageUrl } : prev))}
-                labelClassName="block text-sm font-medium text-foreground mb-1"
-                // Stejné stavy jako úpravy kurzu na backendu (koncept / vygenerovaný / editovaný)
-                locked={!([Status.Draft, Status.Generated, Status.Edited] as Status[]).includes(course.status as Status)}
-              />
+              {
+                // AI obrázky jsou dočasně vypnuté
+                // <CourseImageField
+                //   // Ukládá se hned po vygenerování/odebrání, nezávisle na iložit
+                //   courseId={courseId}
+                //   imageUrl={course.imageUrl}
+                //   onChange={(imageUrl) => setCourse((prev) => (prev ? { ...prev, imageUrl } : prev))}
+                //   labelClassName="block text-sm font-medium text-foreground mb-1"
+                //   // Stejné stavy jako úpravy kurzu na backendu (koncept / vygenerovaný / editovaný)
+                //   locked={!([Status.Draft, Status.Generated, Status.Edited] as Status[]).includes(course.status as Status)}
+                // />
+              }
 
               {!catalogsLoading && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

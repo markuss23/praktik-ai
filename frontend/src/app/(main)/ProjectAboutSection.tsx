@@ -274,25 +274,30 @@ export function ProjectAboutSection() {
             {GOALS.map((g, i) => (
               <li
                 key={g.n}
-                className={`relative pl-20 lg:pl-[150px] ${g.indent} ${
+                className={`pl-28 lg:pl-[180px] ${g.indent} ${
                   i === 0 ? 'pb-10 lg:pb-[46px]' : 'py-10 lg:py-[46px]'
                 } ${i > 0 ? 'border-t border-[#D1E7D9]/20' : ''} ${
                   i === GOALS.length - 1 ? 'pb-0 lg:pb-0' : ''
                 }`}
               >
-                {/* Číslo je dekorace — obsah nese <ol>. */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute top-2 left-0 text-[72px] leading-none font-extrabold tracking-[-0.05em] text-transparent [-webkit-text-stroke:1.5px_rgba(154,214,178,0.42)] lg:text-[112px]"
-                >
-                  {g.n}
-                </span>
-                <h3 className="relative mb-3 text-[22px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[26px]">
-                  {g.title}
-                </h3>
-                <p className="relative max-w-[430px] text-base leading-[1.62] text-white/60">
-                  {g.desc}
-                </p>
+                <div className="relative">
+                  {/* Číslo je dekorace — obsah nese <ol>. Pravou hranou se
+                      drží textu s pevnou mezerou, takže úzká „1" i široká
+                      „4" mají od nadpisu stejný odstup. Padding <li> musí
+                      pobrat nejširší číslo + mezeru. */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute top-2 right-full mr-5 text-[72px] leading-none font-extrabold tracking-[-0.05em] text-transparent [-webkit-text-stroke:1.5px_rgba(154,214,178,0.42)] lg:mr-8 lg:text-[112px]"
+                  >
+                    {g.n}
+                  </span>
+                  <h3 className="relative mb-3 text-[22px] leading-[1.15] font-bold tracking-[-0.02em] lg:text-[26px]">
+                    {g.title}
+                  </h3>
+                  <p className="relative max-w-[430px] text-base leading-[1.62] text-white/60">
+                    {g.desc}
+                  </p>
+                </div>
               </li>
             ))}
           </ol>
@@ -354,8 +359,11 @@ export function ProjectAboutSection() {
             </p>
 
             {/* Citace přesahuje přes obrázek — jen na širokých displejích. */}
-            <blockquote className="relative z-3 mt-11 rounded-[34px] rounded-bl-lg bg-[#EDEAFA] px-8 py-9 shadow-[0_24px_60px_rgba(20,19,28,0.16)] lg:mr-[-120px] lg:rotate-[-1.4deg] lg:px-11 lg:py-10">
-              <p className="text-xl leading-[1.42] font-bold tracking-[-0.015em] text-[#23203A] lg:text-[23px]">
+            <blockquote
+              // Elipsa: vodorovny padding 15 % sirky drzi rohy textu uvnitr oblouku
+              className="relative z-3 mt-11 rounded-[50%] bg-[#EDEAFA] px-[15%] py-16 text-center shadow-[0_24px_60px_rgba(20,19,28,0.16)] lg:mr-[-120px] lg:rotate-[-1.4deg]"
+            >
+              <p className="text-xl leading-[1.42] font-bold tracking-[-0.015em] text-balance text-[#23203A] lg:text-[23px]">
                 Naším cílem není nahradit učitele, ale poskytnout mu nástroj,
                 který mu uvolní ruce od rutinních činností a umožní mu věnovat
                 se individuálnímu rozvoji každého žáka.

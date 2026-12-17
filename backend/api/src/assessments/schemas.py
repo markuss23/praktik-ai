@@ -7,8 +7,10 @@ from pydantic import BaseModel, ConfigDict, PlainValidator, TypeAdapter
 from api.enums import AssessmentContext, AssessmentSessionStatus
 from api.src.assessments.closed_questions.schemas import ClosedQuestionsSettings
 from api.src.assessments.closed_questions_ai.schemas import ClosedQuestionsAISettings
+from api.src.assessments.matching.schemas import MatchingSettings
 from api.src.assessments.open_question_ai.schemas import OpenQuestionAISettings
 from api.src.assessments.pretest.schemas import PretestSettings
+from api.src.assessments.socratic_dialog.schemas import SocraticDialogSettings
 from api.src.assessments.socratic_dialog_ai.schemas import SocraticDialogAISettings
 
 # Nastavení kteréhokoliv formátu. Za běhu je to obyčejný dict: formát určuje
@@ -21,6 +23,8 @@ _SettingsDoc = (
     | ClosedQuestionsAISettings
     | ClosedQuestionsSettings
     | SocraticDialogAISettings
+    | SocraticDialogSettings
+    | MatchingSettings
 )
 
 
@@ -94,6 +98,8 @@ class SessionStartResponse(BaseModel):
     session_id: int
     question: str
     options: list[str] | None = None
+    # Levý sloupec u formátu matching (options = pravý sloupec)
+    terms: list[str] | None = None
 
 
 class SessionAnswerResponse(BaseModel):
@@ -109,6 +115,7 @@ class SessionAnswerResponse(BaseModel):
     finished: bool
     question: str | None = None
     options: list[str] | None = None
+    terms: list[str] | None = None
     score: float | None = None
     is_passed: bool | None = None
     feedback: str | None = None

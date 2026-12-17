@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Network } from 'lucide-react';
-import type { MindMap as MindMapData, Module } from '@/api';
+import { GalleryVerticalEnd, Network } from 'lucide-react';
+import type { Flashcards, MindMap as MindMapData, Module } from '@/api';
 import { Button } from '@/components/ui';
-import { mindmapStats, parsePodcastTranscript } from '@/lib/module-materials';
+import { flashcardsOf, mindmapStats, parsePodcastTranscript } from '@/lib/module-materials';
 import { czechPlural } from '@/lib/utils';
 import { PodcastPlayer } from './PodcastPlayer';
 import { PodcastTranscriptDialog } from './PodcastTranscript';
@@ -14,16 +14,22 @@ interface ModuleMaterialsCardProps {
   moduleTitle: string;
   podcastTranscript?: Module['podcastTranscript'];
   mindmap?: MindMapData | null;
+  flashcards?: Flashcards | null;
   onOpenMap: () => void;
+  onOpenFlashcards: () => void;
 }
 
-// Karta v panelu modulu mezi zalozkami a AI tutorem; bez podcastu i mapy se nezobrazi
-export function ModuleMaterialsCard({ moduleId, moduleTitle, podcastTranscript, mindmap, onOpenMap }: ModuleMaterialsCardProps) {
+// Karta v panelu modulu mezi zalozkami a AI tutorem; bez podcastu, mapy i karticek se nezobrazi
+export function ModuleMaterialsCard({
+  moduleId, moduleTitle, podcastTranscript, mindmap, flashcards, onOpenMap, onOpenFlashcards,
+}: ModuleMaterialsCardProps) {
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const lines = useMemo(() => parsePodcastTranscript(podcastTranscript), [podcastTranscript]);
   const showPodcast = Array.isArray(podcastTranscript);
   const showMap = !!mindmap && mindmap.branches.length > 0;
-  if (!showPodcast && !showMap) return null;
+  const cardCount = flashcardsOf({ flashcards }).length;
+  const showFlashcards = cardCount > 0;
+  if (!showPodcast && !showMap && !showFlashcards) return null;
 
   const stats = mindmap ? mindmapStats(mindmap) : null;
 
@@ -51,6 +57,22 @@ export function ModuleMaterialsCard({ moduleId, moduleTitle, podcastTranscript, 
             </span>
           </span>
           <Button variant="outline" size="sm" onClick={onOpenMap} aria-label="Otevřít myšlenkovou mapu">
+            Otevřít
+          </Button>
+        </div>
+      )}
+      {showFlashcards && (
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            <GalleryVerticalEnd className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-foreground">Kartičky na opakování</span>
+            <span className="block text-xs text-muted-foreground">
+              {cardCount} {czechPlural(cardCount, 'kartička', 'kartičky', 'kartiček')}
+            </span>
+          </span>
+          <Button variant="outline" size="sm" onClick={onOpenFlashcards} aria-label="Otevřít kartičky na opakování">
             Otevřít
           </Button>
         </div>

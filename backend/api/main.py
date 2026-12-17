@@ -1,5 +1,4 @@
 import logging
-from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, Request
@@ -8,11 +7,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-
-from agents.wiki.agent.scheduler import (
-    start_wiki_sync_scheduler,
-    stop_wiki_sync_scheduler,
-)
 from api.config import settings
 from api.database import SessionSqlSessionDependency, init_db
 from api.seed import seed_db
@@ -26,14 +20,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    start_wiki_sync_scheduler()
-    yield
-    stop_wiki_sync_scheduler()
-
-
-app = FastAPI(docs_url="/", lifespan=lifespan)
+app = FastAPI(docs_url="/")
 
 # Configure CORS
 app.add_middleware(
@@ -59,9 +46,13 @@ async def integrity_error_handler(
 @app.exception_handler(httpx.HTTPError)
 async def storage_error_handler(request: Request, exc: httpx.HTTPError) -> JSONResponse:
     if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
-        return JSONResponse(status_code=404, content={"detail": "Soubor není v úložišti"})
+        return JSONResponse(
+            status_code=404, content={"detail": "Soubor není v úložišti"}
+        )
     logger.error("Externí služba selhala: %s", exc, exc_info=True)
-    return JSONResponse(status_code=502, content={"detail": "Úložiště souborů je nedostupné"})
+    return JSONResponse(
+        status_code=502, content={"detail": "Úložiště souborů je nedostupné"}
+    )
 
 
 @app.exception_handler(Exception)

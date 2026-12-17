@@ -1,6 +1,7 @@
 import type { Course } from '@/api';
 import { CourseCategories } from '@/components/ui';
-import { CourseImage } from '@/components/ui/CourseImage';
+// AI obrázky jsou dočasně vypnuté
+// import { CourseImage } from '@/components/ui/CourseImage';
 import { DIFFICULTY_LABELS } from '@/lib/difficulty';
 import { czechPlural } from '@/lib/utils';
 
@@ -43,14 +44,17 @@ export function ReviewCourseSummary({ course, modulesCount }: ReviewCourseSummar
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted md:w-80">
-          <CourseImage imageUrl={course.imageUrl} alt={`Náhledový obrázek kurzu ${course.title}`} sizes="(min-width: 768px) 320px, 100vw" />
-          {!course.imageUrl && (
-            <span className="absolute left-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Výchozí obrázek
-            </span>
-          )}
-        </div>
+        {
+          // AI obrázky jsou dočasně vypnuté
+          // <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted md:w-80">
+          //   <CourseImage imageUrl={course.imageUrl} alt={`Náhledový obrázek kurzu ${course.title}`} sizes="(min-width: 768px) 320px, 100vw" />
+          //   {!course.imageUrl && (
+          //     <span className="absolute left-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+          //       Výchozí obrázek
+          //     </span>
+          //   )}
+          // </div>
+        }
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-semibold text-foreground break-words">{course.title}</h3>
           {course.ownerDisplayName && (

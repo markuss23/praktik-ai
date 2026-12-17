@@ -61,14 +61,34 @@ make update-settings                       # všechny klíče
 make update-settings KEYS=course_planner   # jen vybrané
 ```
 
-Pozor: přepíše i úpravy, které superadmin udělal v administraci.
+Pozor: přepíše i ruční úpravy přímo v DB. Přes administraci se nastavení měnit nedá, superadmin ho jen čte.
+
+## Testy backendu
+
+Unit testy leží vedle kódu (`test_*.py`), API testy v `backend/tests/` (marker `integration`).
+
+```bash
+cd backend
+uv sync --group dev
+uv run pytest                        # vše; API testy potřebují běžící DB z compose.yml
+uv run pytest -m "not integration"   # jen unit testy, bez DB
+```
+
+- API testy si na serveru z `compose.yml` (`localhost:5433`) při každém běhu znovu vytvoří DB `praktikai_test`. Vývojovou DB nemění. Jméno a heslo berou z `.env`, host a port jde změnit přes `TEST_POSTGRES_HOST` a `TEST_POSTGRES_PORT`.
+- Každý test běží v transakci s rollbackem. Přihlášení: `client.login_as(user)`, fixtures jsou v `backend/tests/conftest.py`.
+- Bez DB se API testy přeskočí. Na CI (proměnná `CI`) selžou.
+- LLM se v testech nevolá.
 
 ## CI
 
 | Workflow | Kdy běží | Co dělá |
 | --- | --- | --- |
+| `backend_tests.yml` | PR do `dev`/`main`, ručně | `pytest` backendu proti čisté Postgres DB (service `pgvector`) |
 | `check_backend_lint.yml` | push do `dev` | `ruff` nad `backend/` |
-| `check_frotend_audit.yml` | push do `dev`, PR do `dev`/`main` | `npm audit` frontendu |
+| `check_frontend_lint.yml` | push do `dev`, PR do `dev`/`main` | `eslint` frontendu (jen report, build neshodí) |
+| `osv-scanner.yml` | push do `dev`, PR do `dev`/`main`, každé pondělí | Známé zranitelnosti v `backend/uv.lock` a `frontend/package-lock.json`. PR selže jen na nově přidané. |
+| `e2e.yml` | PR do `main`, ručně | Celý stack (`compose.yml` + `compose.e2e.yml`) a Playwright testy z `qa/` |
+| `refresh-course-manual.yml` | ručně | Claude Code + Playwright MCP obnoví screenshoty v `docs/manuals/jak-vytvorit-kurz/` a otevře PR do `dev` |
 
 ## Dokumentace modulů
 

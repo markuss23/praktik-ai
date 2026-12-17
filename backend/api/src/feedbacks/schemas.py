@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from pydantic import Field
+
 from api.src.catalogs.schemas import CourseBlock, CourseTarget, CourseSubject
 from api.src.common.schemas import ORMModel
 from api.enums import Status
@@ -46,8 +48,8 @@ class FeedbackSection(ORMModel):
 class FeedbackCreate(ORMModel):
     module_id: int
     feedback: str
-    content_type: str | None = None
-    content_ref: str | None = None
+    content_type: str | None = Field(default=None, max_length=20)
+    content_ref: str | None = Field(default=None, max_length=100)
 
 
 class FeedbackReply(ORMModel):

@@ -6,18 +6,22 @@ import type { PretestSettings } from '@/api';
 import { Button, Input, Textarea } from '@/components/ui';
 import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 import { ClosedQuestionFields } from './ClosedQuestionFields';
+import { SaveErrorNote } from './SaveErrorNote';
 
 interface PretestEditorProps {
   value: PretestSettings;
   onChange: (next: PretestSettings) => void;
   errors: string[];
+  // Poslední automatické uložení selhalo
+  saveError?: string | null;
+  onRetrySave?: () => void;
 }
 
 /**
  * Pretest modulu — pevně 2 uzavřené a 1 otevřená otázka. Lektor mění jen
  * texty; pravidla (3 pokusy na otázku, nutno 3 ze 3) jsou dané backendem.
  */
-export function PretestEditor({ value, onChange, errors }: PretestEditorProps) {
+export function PretestEditor({ value, onChange, errors, saveError = null, onRetrySave }: PretestEditorProps) {
   const [keyword, setKeyword] = useState('');
 
   const addKeyword = () => {
@@ -114,6 +118,7 @@ export function PretestEditor({ value, onChange, errors }: PretestEditorProps) {
           {errors.map((err) => <li key={err}>{err}</li>)}
         </ul>
       )}
+      {saveError && <SaveErrorNote message={saveError} onRetry={onRetrySave} />}
     </div>
   );
 }

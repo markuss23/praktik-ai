@@ -16,9 +16,32 @@ DEFAULT_PROMPT = (
     "PRAVIDLA:\n"
     "- Odpověz výhradně na základě poskytnutého kontextu\n"
     "- Pokud kontext neobsahuje odpověď, řekni to otevřeně\n"
-    "- Odpovídej vždy v češtině\n"
+    "- Odpovídej vždy v češtině a uživateli vykej\n"
     "- Buď stručný a konkrétní"
 )
+
+# Pevná pravidla pro veřejný chat. Záměrně nejsou součástí DEFAULT_PROMPT — ten jde
+# přepsat v system_setting a pravidla by se ztratila. Kontext (wiki.md) je psaný
+# pro uživatele, pravidla jsou jen pojistka proti technickým odpovědím.
+PUBLIC_CHAT_RULES = (
+    "PRAVIDLA PRO ODPOVĚDI:\n"
+    "- Odpovídej z pohledu uživatele aplikace: co má udělat, kde to najde, "
+    "jaké podmínky musí splnit (např. být zapsaný v kurzu, mít roli lektora).\n"
+    "- Nepopisuj vnitřní fungování systému (endpointy, databázi, soubory, kód). "
+    "Pokud se uživatel ptá přímo na to, slušně odmítni a nabídni pomoc s tím, "
+    "co se snaží udělat."
+)
+
+
+def _format_chunk(idx: int, chunk: ChunkData) -> str:
+    """Naformátuje chunk pro kontext LLM: pořadí, nadpis stránky a text.
+
+    Args:
+        idx: Pořadové číslo chunku v kontextu (od 1).
+        chunk: Nalezený chunk s metadaty (title = nadpis wiki stránky).
+    """
+    title = chunk.metadata.get("title", "neznámá stránka")
+    return f"[Chunk {idx}] ({title})\n{chunk.content}"
 
 
 def generate_answer_node(state: WikiMentorState) -> WikiMentorState:
@@ -39,8 +62,7 @@ def generate_answer_node(state: WikiMentorState) -> WikiMentorState:
         }
 
     context_text = "\n\n---\n\n".join(
-        f"[Chunk {idx}] ({chunk.metadata.get('title', 'neznámá stránka')})\n{chunk.content}"
-        for idx, chunk in enumerate(context_chunks, 1)
+        _format_chunk(idx, chunk) for idx, chunk in enumerate(context_chunks, 1)
     )
 
     cfg = get_llm_config(
@@ -52,7 +74,7 @@ def generate_answer_node(state: WikiMentorState) -> WikiMentorState:
     llm = create_chat_llm(cfg.model, agent=cfg.key, temperature=0.3)
 
     messages: list[SystemMessage | HumanMessage] = [
-        SystemMessage(content=cfg.prompt),
+        SystemMessage(content=f"{cfg.prompt}\n\n{PUBLIC_CHAT_RULES}"),
         HumanMessage(
             content=f"KONTEXT Z WIKI:\n{context_text}\n\n---\n\nOTÁZKA:\n{user_message}"
         ),

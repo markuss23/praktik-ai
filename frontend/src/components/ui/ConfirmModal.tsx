@@ -12,6 +12,8 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: string;
+  // Chyba poslední akce, ukáže se pod textem místo toastu
+  error?: string | null;
   confirmLabel?: string;
   cancelLabel?: string;
   loading?: boolean;
@@ -42,6 +44,7 @@ export function ConfirmModal({
   isOpen,
   title,
   message,
+  error = null,
   confirmLabel = 'Potvrdit',
   cancelLabel = 'Zrušit',
   loading = false,
@@ -81,7 +84,10 @@ export function ConfirmModal({
         <div className={cn('flex size-9 shrink-0 items-center justify-center rounded-md', iconClass)}>
           <Icon className="size-5" />
         </div>
-        <p className="pt-1.5 text-sm break-words text-muted-foreground">{message}</p>
+        <div className="flex min-w-0 flex-col gap-2 pt-1.5">
+          <p className="text-sm break-words text-muted-foreground">{message}</p>
+          {error && <p role="alert" className="text-sm break-words text-destructive">{error}</p>}
+        </div>
       </div>
     </Modal>
   );

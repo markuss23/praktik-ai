@@ -35,13 +35,6 @@ class PretestSettings(BaseModel):
     )
     open: PretestOpenQuestion
 
-    @model_validator(mode="after")
-    def _unique_options(self):
-        for q in self.closed:
-            if len({o.strip() for o in q.options}) != len(q.options):
-                raise ValueError(f"možnosti otázky „{q.question}“ se opakují")
-        return self
-
 
 class PretestState(BaseModel):
     """Stav běhu uložený v session.state. Otázky se čtou z settings."""

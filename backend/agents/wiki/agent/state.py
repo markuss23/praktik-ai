@@ -1,4 +1,4 @@
-"""State pro wiki indexovacího agenta (sync z GitHub wiki do vector store)."""
+"""State pro wiki indexovacího agenta (wiki.md modulů backendu -> vector store)."""
 
 from typing import TypedDict
 
@@ -6,9 +6,13 @@ from pydantic import BaseModel
 
 
 class WikiPageData(BaseModel):
-    """Data pro wiki stránku."""
+    """
+    Data pro jednu indexovanou stránku (jeden wiki.md).
+    """
 
+    # Nadpis stránky (první "# " řádek), ukazuje se LLM jako název zdroje
     title: str
+    # Cesta k souboru - jen pro logy a ID chunků, LLM ji nevidí
     file_path: str
     content: str
 
@@ -16,6 +20,4 @@ class WikiPageData(BaseModel):
 class WikiAgentState(TypedDict):
     """State pro wiki indexovacího agenta."""
 
-    repo_url: str
-    local_path: str
     pages: list[WikiPageData]

@@ -73,6 +73,13 @@ const formatKey = (id: number) => `f:${id}`;
 const sectionOf = (config: CourseAssessmentConfig): TestsSection =>
   config.assessmentTypeCode === 'pretest' ? 'pretest' : config.context === 'course_final' ? 'final' : 'tests';
 
+// Chyba uložení jako text pod konfigurátorem (ne toast); hláška backendu, když nějakou poslal
+async function saveErrorText(err: unknown, action: string): Promise<string> {
+  if (readApiErrorStatus(err) === null) return `${action} se nepodařilo, zkontrolujte připojení a zkuste to znovu.`;
+  const detail = await readApiErrorDetail(err);
+  return detail ? `${action} se nepodařilo: ${detail}` : `${action} se nepodařilo, zkuste to znovu.`;
+}
+
 const CONTEXT_ORDER: AssessmentContext[] = ['pretest', 'practice', 'assessment', 'course_final'];
 const byContext = (a: CourseAssessmentConfig, b: CourseAssessmentConfig) =>
   CONTEXT_ORDER.indexOf(a.context) - CONTEXT_ORDER.indexOf(b.context) || a.courseAssessmentId - b.courseAssessmentId;
@@ -193,6 +200,11 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
   const [showAllErrors, setShowAllErrors] = useState(false);
   const finalSelected = section === 'final';
   const [detachTarget, setDetachTarget] = useState<CourseAssessmentConfig | null>(null);
+  const [detachError, setDetachError] = useState<string | null>(null);
+  // Neúspěšné uložení podle klíče (pretestKey / formatKey), zmizí po dalším úspěšném
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  // Neúspěšné vytvoření pretestu podle modulu
+  const [pretestAttachErrors, setPretestAttachErrors] = useState<Record<number, string>>({});
   const [detaching, setDetaching] = useState(false);
   // Záložka zůstává při přepnutí modulu
   const [formatTab, setFormatTab] = useState<ModuleContext>('practice');
@@ -245,7 +257,8 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
 
   const isDirty = (key: string, value: unknown) => savedSnapshots[key] !== JSON.stringify(value);
 
-  // Uloží změněné platné části; vrací počet přeskočených neplatných (celkem a po krocích)
+  // Uloží změněné platné části; vrací počet přeskočených neplatných (celkem a po krocích).
+  // Selhání jedné části nezastaví ostatní, chyba se ukáže pod jejím konfigurátorem a vyhodí se až na konci.
   const saveChanges = async (): Promise<{ skipped: number; skippedBy: Partial<Record<CourseStep, number>> }> => {
     let skipped = 0;
     const skippedBy: Partial<Record<CourseStep, number>> = {};
@@ -254,39 +267,48 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
       skippedBy[step] = (skippedBy[step] ?? 0) + 1;
     };
     const saved: Record<string, string> = {};
-    try {
-      for (const [idText, draft] of Object.entries(pretestDrafts)) {
-        const id = Number(idText);
-        const snapshot = JSON.stringify(draft);
-        if (savedSnapshots[pretestKey(id)] === snapshot) continue;
-        if (pretestErrors(draft).length > 0) { skip('pretest'); continue; }
-        await updatePretestContent(id, normalizePretest(draft));
-        saved[pretestKey(id)] = snapshot;
+    const failed: Record<string, string> = {};
+    const attempt = async (key: string, snapshot: string, request: () => Promise<unknown>) => {
+      try {
+        await request();
+        saved[key] = snapshot;
+      } catch (err) {
+        failed[key] = await saveErrorText(err, 'Uložení změn');
       }
-      for (const config of configs) {
-        const draft = formatDrafts[config.courseAssessmentId];
-        if (!draft) continue;
-        const snapshot = JSON.stringify(draft);
-        if (savedSnapshots[formatKey(config.courseAssessmentId)] === snapshot) continue;
-        if (formatSettingsErrors(config.assessmentTypeCode, draft.settings).length > 0) { skip(sectionOf(config)); continue; }
-        await updateCourseAssessment(
-          { ...config, isEnabled: draft.isEnabled, isRequired: draft.isRequired },
-          normalizeFormatSettings(draft.settings),
-        );
-        saved[formatKey(config.courseAssessmentId)] = snapshot;
-      }
-    } catch (err) {
-      toast.error(err, 'Nepodařilo se uložit testy.');
-      throw err;
-    } finally {
-      setSavedSnapshots((prev) => ({ ...prev, ...saved }));
+    };
+
+    for (const [idText, draft] of Object.entries(pretestDrafts)) {
+      const id = Number(idText);
+      const snapshot = JSON.stringify(draft);
+      if (savedSnapshots[pretestKey(id)] === snapshot) continue;
+      if (pretestErrors(draft).length > 0) { skip('pretest'); continue; }
+      await attempt(pretestKey(id), snapshot, () => updatePretestContent(id, normalizePretest(draft)));
     }
+    for (const config of configs) {
+      const draft = formatDrafts[config.courseAssessmentId];
+      if (!draft) continue;
+      const snapshot = JSON.stringify(draft);
+      if (savedSnapshots[formatKey(config.courseAssessmentId)] === snapshot) continue;
+      if (formatSettingsErrors(config.assessmentTypeCode, draft.settings).length > 0) { skip(sectionOf(config)); continue; }
+      await attempt(formatKey(config.courseAssessmentId), snapshot, () => updateCourseAssessment(
+        { ...config, isEnabled: draft.isEnabled, isRequired: draft.isRequired },
+        normalizeFormatSettings(draft.settings),
+      ));
+    }
+
+    setSavedSnapshots((prev) => ({ ...prev, ...saved }));
+    setSaveErrors((prev) => {
+      const next = { ...prev, ...failed };
+      for (const key of Object.keys(saved)) delete next[key];
+      return next;
+    });
+    if (Object.keys(failed).length > 0) throw new Error('Část testů se nepodařilo uložit');
     return { skipped, skippedBy };
   };
 
   const autosaveValue = useMemo(() => ({ pretestDrafts, formatDrafts }), [pretestDrafts, formatDrafts]);
 
-  const { status: saveStatus } = useAutosave(
+  const { status: saveStatus, flush: flushSave } = useAutosave(
     autosaveValue,
     async () => {
       // Neplatné části zůstanou neuložené — stav „neuloženo", dokud je lektor neopraví
@@ -295,7 +317,7 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
     { delay: 3000, enabled: !assessmentsLoading && !assessmentsError },
   );
 
-  // Před odchodem z kroku — chyba uložení už je v toastu, odchod nesmí blokovat
+  // Před odchodem z kroku; chyba uložení je pod konfigurátorem, odchod nesmí blokovat
   const saveBeforeLeaving = async () => {
     try {
       const { skipped, skippedBy } = await saveChanges();
@@ -308,7 +330,7 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
         toast.info(`Neúplné části testů se neuložily. Doplňte je, jinak se změny ztratí.${where}`);
       }
     } catch {
-      // toast už je zobrazený
+      // Chyby jsou v saveErrors pod konfigurátory
     }
   };
 
@@ -394,14 +416,14 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
     if (err.section !== section) goToStep(err.section, modules[moduleIndex]?.moduleId);
   };
 
-  // true = připojeno
-  const handleAttach = async (code: string, context: AssessmentContext, isRequired: boolean, moduleId: number | null) => {
+  // null = připojeno, jinak text chyby pro zobrazení u formátu
+  const handleAttach = async (code: string, context: AssessmentContext, isRequired: boolean, moduleId: number | null): Promise<string | null> => {
     try {
       const created = await attachCourseAssessment(courseId, { assessmentTypeCode: code, context, moduleId, isRequired });
       setConfigs((prev) => [...prev, created]);
       if (code === 'pretest') {
         setPretestDrafts((prev) => ({ ...prev, [created.courseAssessmentId]: emptyPretest() }));
-        return true;
+        return null;
       }
       const defaults = formats.find((f) => f.code === code)?.defaultSettings ?? {};
       const draft: FormatDraft = {
@@ -412,11 +434,20 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
       setFormatDrafts((prev) => ({ ...prev, [created.courseAssessmentId]: draft }));
       // Snapshot i s prázdnou otázkou — chyby a autosave až po začátku vyplňování
       setSavedSnapshots((prev) => ({ ...prev, [formatKey(created.courseAssessmentId)]: JSON.stringify(draft) }));
-      return true;
+      return null;
     } catch (err) {
-      toast.error(err, 'Formát se nepodařilo přidat.');
-      return false;
+      return saveErrorText(err, code === 'pretest' ? 'Vytvoření pretestu' : 'Přidání formátu');
     }
+  };
+
+  const handleCreatePretest = async (moduleId: number) => {
+    const error = await handleAttach('pretest', 'pretest', true, moduleId);
+    setPretestAttachErrors((prev) => {
+      const next = { ...prev };
+      if (error) next[moduleId] = error;
+      else delete next[moduleId];
+      return next;
+    });
   };
 
   const handleDetach = async () => {
@@ -431,9 +462,14 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
         delete next[id];
         return next;
       });
+      setSaveErrors((prev) => {
+        const next = { ...prev };
+        delete next[formatKey(id)];
+        return next;
+      });
       setDetachTarget(null);
     } catch (err) {
-      toast.error(err, 'Formát se nepodařilo odebrat.');
+      setDetachError(await saveErrorText(err, 'Odebrání formátu'));
     } finally {
       setDetaching(false);
     }
@@ -519,6 +555,14 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
       : unpassableErrors(config.assessmentTypeCode, draft.settings);
   };
 
+  // Chyba uložení jen u části, která má pořád neuložené změny (vrácená změna ji schová)
+  const pendingSaveError = (key: string, value: unknown): string | null =>
+    saveErrors[key] && isDirty(key, value) ? saveErrors[key] : null;
+  const formatSaveError = (config: CourseAssessmentConfig): string | null => {
+    const draft = formatDrafts[config.courseAssessmentId];
+    return draft ? pendingSaveError(formatKey(config.courseAssessmentId), draft) : null;
+  };
+
   // Karty všech formátů kontextu (moduleId null = závěrečný test)
   const renderFormatCards = (context: AssessmentContext, contextConfigs: CourseAssessmentConfig[], moduleId: number | null) => {
     const key = openFormatsKey(moduleId, context);
@@ -529,10 +573,12 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
         configs={contextConfigs}
         drafts={formatDrafts}
         errorsFor={formatErrors}
+        saveErrorFor={formatSaveError}
+        onRetrySave={() => void flushSave()}
         open={openFormats[key] ?? []}
         onOpenChange={(next) => setOpenFormats((prev) => ({ ...prev, [key]: next }))}
         onChange={(config, next) => setFormatDrafts((prev) => ({ ...prev, [config.courseAssessmentId]: next }))}
-        onRemove={setDetachTarget}
+        onRemove={(config) => { setDetachError(null); setDetachTarget(config); }}
         onAdd={(code) => handleAttach(code, context, true, moduleId)}
       />
     );
@@ -556,13 +602,18 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
               value={pretestDraft}
               onChange={(next) => setPretestDrafts((prev) => ({ ...prev, [pretestConfig.courseAssessmentId]: next }))}
               errors={showAllErrors || isDirty(pretestKey(pretestConfig.courseAssessmentId), pretestDraft) ? pretestErrors(pretestDraft) : []}
+              saveError={pendingSaveError(pretestKey(pretestConfig.courseAssessmentId), pretestDraft)}
+              onRetrySave={() => void flushSave()}
             />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border px-4 py-3">
               <p className="text-sm text-muted-foreground">Modul nemá pretest — student by procvičování a test dostal bez něj.</p>
-              <Button variant="brand-solid" size="sm" onClick={() => handleAttach('pretest', 'pretest', true, selectedModule.moduleId)}>
+              <Button variant="brand-solid" size="sm" onClick={() => void handleCreatePretest(selectedModule.moduleId)}>
                 Vytvořit pretest
               </Button>
+              {pretestAttachErrors[selectedModule.moduleId] && (
+                <p role="alert" className="basis-full text-sm text-destructive">{pretestAttachErrors[selectedModule.moduleId]}</p>
+              )}
             </div>
           )}
         </section>
@@ -879,11 +930,12 @@ export function CourseTestsView({ section, courseId, initialModuleId }: CourseTe
         message={detachTarget
           ? `${formatName(detachTarget.assessmentTypeCode)} se odebere z kurzu. Pokusy, které už studenti odevzdali, zůstanou v historii.`
           : ''}
+        error={detachError}
         confirmLabel="Odebrat"
         variant="danger"
         loading={detaching}
         onConfirm={handleDetach}
-        onCancel={() => setDetachTarget(null)}
+        onCancel={() => { setDetachTarget(null); setDetachError(null); }}
       />
     </div>
   );

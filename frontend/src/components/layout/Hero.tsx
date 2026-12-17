@@ -105,16 +105,24 @@ export function Hero({ changelog }: { changelog: string | null }) {
         </defs>
       </svg>
 
-      {/* Zelená plocha — jen od lg. Stín nese obal (drop-shadow kreslí podle
-          ořezu potomka), tvary jsou uvnitř, takže je ořízne stejný obrys. */}
       <div
         aria-hidden
+        // Zelená plocha, jen od lg. Stín nese obal (drop-shadow kreslí podle
+        // ořezu potomka). Uvnitř nesmí být nic animovaného: animace pod
+        // clip-path url() a drop-shadow nutí GPU každý frame znovu počítat
+        // masku a blur přes půlku okna a scroll přes hero se pak seká.
         className="pointer-events-none absolute inset-y-0 right-0 left-[var(--shape-left)] hidden [filter:drop-shadow(-14px_22px_40px_rgba(13,47,49,0.22))] lg:block"
       >
-        <div className={cn('absolute inset-0 overflow-hidden [clip-path:url(#hero-green-shape)]', GREEN_FILL)}>
-          <div className="blob-float-slow absolute -top-[120px] -right-[140px] size-[380px] rounded-[62%_38%_43%_57%/51%_47%_53%_49%] bg-white/15" />
-          <div className="absolute top-[22%] right-[4%] size-[150px] rounded-full border-[1.5px] border-white/40" />
-        </div>
+        <div className={cn('absolute inset-0 [clip-path:url(#hero-green-shape)]', GREEN_FILL)} />
+      </div>
+      <div
+        aria-hidden
+        // Dekorace zelené plochy, mimo clip-path a stín. Leží v pravém horním
+        // rohu, kde má plocha rovné hrany, takže stačí obyčejný overflow-hidden.
+        className="pointer-events-none absolute inset-y-0 right-0 left-[var(--shape-left)] hidden overflow-hidden lg:block"
+      >
+        <div className="blob-float-slow absolute -top-[120px] -right-[140px] size-[380px] rounded-[62%_38%_43%_57%/51%_47%_53%_49%] bg-white/15" />
+        <div className="absolute top-[22%] right-[4%] size-[150px] rounded-full border-[1.5px] border-white/40" />
       </div>
 
       <div
@@ -160,9 +168,12 @@ export function Hero({ changelog }: { changelog: string | null }) {
                 z „O projektu". Sedí na zelené ploše. */}
             <p
               aria-hidden
-              className="hero-pop absolute top-[2%] left-full ml-2 hidden origin-bottom-left rotate-3 rounded-[26px] rounded-bl-md bg-[#EDEAFA] px-5 py-3.5 text-base leading-[1.35] font-bold tracking-[-0.015em] whitespace-nowrap text-[#23203A] shadow-[0_24px_60px_rgba(20,19,28,0.16)] lg:block"
+              // Elipsa, ocasek (before:) miri vlevo dolu k rysovi
+              className="hero-pop absolute top-[2%] left-full ml-2 hidden origin-bottom-left rotate-3 rounded-[50%] bg-[#EDEAFA] px-9 py-6 text-center text-base leading-[1.35] font-bold tracking-[-0.015em] whitespace-nowrap text-[#23203A] shadow-[0_24px_60px_rgba(20,19,28,0.16)] before:absolute before:bottom-[-6%] before:left-[6%] before:size-7 before:bg-[#EDEAFA] before:[clip-path:polygon(0_100%,100%_25%,60%_0)] before:content-[''] lg:block"
             >
-              Ahoj! Učit s AI
+              Dobrý den!
+              <br />
+              Učit s AI
               <br />
               se dá naučit.
             </p>

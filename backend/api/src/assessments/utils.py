@@ -13,8 +13,10 @@ from api.enums import AssessmentContext, AssessmentSessionStatus
 from api.src.common.utils import assert_course_editable, get_or_404
 from api.src.assessments import closed_questions
 from api.src.assessments import closed_questions_ai
+from api.src.assessments import matching
 from api.src.assessments import open_question_ai
 from api.src.assessments import pretest
+from api.src.assessments import socratic_dialog
 from api.src.assessments import socratic_dialog_ai
 from api.src.assessments.schemas import (
     AssessmentProgressItem,
@@ -32,8 +34,10 @@ AS = models.AssessmentSession
 FORMATS: dict[str, ModuleType] = {
     "closed_questions": closed_questions,
     "closed_questions_ai": closed_questions_ai,
+    "matching": matching,
     "open_question_ai": open_question_ai,
     "pretest": pretest,
+    "socratic_dialog": socratic_dialog,
     "socratic_dialog_ai": socratic_dialog_ai,
 }
 
@@ -208,7 +212,7 @@ def assert_prerequisites_passed(
     if required_ids - passed_ids:
         raise HTTPException(
             status_code=403,
-            detail="Nejdřív musíš splnit všechny povinné testy nižší úrovně.",
+            detail="Nejdřív musíte splnit všechny povinné testy nižší úrovně.",
         )
 
 

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useAssessmentSession, type SessionResult, type SessionTarget } from '@/hooks/useAssessmentSession';
 import { Button } from '@/components/ui';
+import { isSocraticFormat } from '@/lib/assessment-labels';
 import { BTN_KEEP_BOX, cn } from '@/lib/utils';
 import { SocraticDialog } from './SocraticDialog';
 import { TypedAnswerTextarea } from './TypedAnswerTextarea';
@@ -21,7 +22,7 @@ interface AssessmentRunnerProps {
 /** Průchod jedné session testu: otázky chodí po jedné a hodnotí je server. */
 export function AssessmentRunner({ target, autoStart = false, startLabel = 'Spustit', onFinished }: AssessmentRunnerProps) {
   // Sokratovský dialog je rozhovor, ne série otázek: vlastní chat UI
-  const isDialog = target.assessmentTypeCode === 'socratic_dialog_ai';
+  const isDialog = isSocraticFormat(target.assessmentTypeCode);
   const session = useAssessmentSession(target, { autoStart, rememberAnswers: isDialog, onFinished });
   const {
     isPretest, phase, current, selected, setSelected, answer, setAnswer, answered,
@@ -36,6 +37,7 @@ export function AssessmentRunner({ target, autoStart = false, startLabel = 'Spus
         session={session}
         startLabel={startLabel}
         courseLevel={target.context === 'course_final'}
+        lecturerTopic={target.assessmentTypeCode === 'socratic_dialog'}
       />
     );
   }

@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, contains_eager
 
 from api import models
+from api.authorization import validate_ownership
 from api.src.common.utils import get_or_404
 from api.enums import Status, UserRole
 from api.src.feedbacks.schemas import FeedbackItem, FeedbackSection, FeedbackCourse
@@ -21,6 +22,7 @@ def get_feedback_section(
       "without_reply"   – pouze neokomentované (reply IS NULL)
     """
     course = get_or_404(db, models.Course, course_id, detail="Kurz nenalezen")
+    validate_ownership(course, actor, "kurz")
 
     stm = (
         select(models.CourseFeedback)
@@ -31,6 +33,7 @@ def get_feedback_section(
         )
         .where(
             models.Module.course_id == course_id,
+            models.Module.is_active.is_(True),
             models.CourseFeedback.is_active.is_(True),
         )
         .order_by(models.CourseFeedback.created_at.asc())
@@ -59,6 +62,11 @@ def create_feedback(
 ) -> FeedbackItem:
     module = get_or_404(db, models.Module, module_id, detail="Modul nenalezen")
     course = get_or_404(db, models.Course, module.course_id, detail="Kurz nenalezen")
+
+    if course.owner_id == actor.user_id:
+        raise HTTPException(
+            status_code=403, detail="Feedback k vlastnímu kurzu nelze přidat"
+        )
 
     if course.status != Status.in_review and course.status != Status.edited:
         raise HTTPException(
@@ -89,7 +97,9 @@ def reply_to_feedback(
     reply_text: str,
     actor: models.User,
 ) -> FeedbackItem:
-    feedback = get_or_404(db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen")
+    feedback = get_or_404(
+        db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen"
+    )
     course = db.get(models.Course, feedback.module.course_id)
 
     if course.owner_id != actor.user_id:
@@ -99,7 +109,9 @@ def reply_to_feedback(
         )
 
     if feedback.reply is not None:
-        raise HTTPException(status_code=409, detail="Na tento feedback již byla přidána odpověď")
+        raise HTTPException(
+            status_code=409, detail="Na tento feedback již byla přidána odpověď"
+        )
 
     if not reply_text.strip():
         raise HTTPException(status_code=422, detail="Text odpovědi nesmí být prázdný")
@@ -117,7 +129,9 @@ def resolve_feedback(
     is_resolved: bool,
     actor: models.User,
 ) -> FeedbackItem:
-    feedback = get_or_404(db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen")
+    feedback = get_or_404(
+        db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen"
+    )
     course = db.get(models.Course, feedback.module.course_id)
 
     if course.owner_id != actor.user_id:
@@ -134,11 +148,12 @@ def resolve_feedback(
 
 
 def delete_feedback(db: Session, feedback_id: int, actor: models.User) -> None:
-    feedback = get_or_404(db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen")
+    feedback = get_or_404(
+        db, models.CourseFeedback, feedback_id, detail="Feedback nenalezen"
+    )
 
-    if actor.role == UserRole.superadmin:
-        pass
-    elif actor.role == UserRole.guarantor:
+    # Router pouští jen garanta a superadmina.
+    if actor.role != UserRole.superadmin:
         if feedback.author_id != actor.user_id:
             raise HTTPException(
                 status_code=403,
@@ -149,8 +164,6 @@ def delete_feedback(db: Session, feedback_id: int, actor: models.User) -> None:
                 status_code=403,
                 detail="Feedback s odpovědí autora nelze smazat",
             )
-    else:
-        raise HTTPException(status_code=403, detail="Nedostatečná oprávnění")
 
     feedback.is_active = False
     db.commit()

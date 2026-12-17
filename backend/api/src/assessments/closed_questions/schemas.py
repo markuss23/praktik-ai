@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ClosedQuestionItem(BaseModel):
@@ -13,6 +13,17 @@ class ClosedQuestionItem(BaseModel):
     correct_index: int = Field(
         ..., ge=0, description="Index správné možnosti v poli options"
     )
+
+    @field_validator("options")
+    @classmethod
+    def _clean_options(cls, options: list[str]) -> list[str]:
+        # Odpověď se porovnává ořezaná, takže i možnosti musí být ořezané a jednoznačné
+        options = [o.strip() for o in options]
+        if any(not o for o in options):
+            raise ValueError("možnost nesmí být prázdná")
+        if len(set(options)) != len(options):
+            raise ValueError("možnosti se nesmí opakovat")
+        return options
 
     @model_validator(mode="after")
     def _correct_index_in_range(self):

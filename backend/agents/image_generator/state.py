@@ -7,14 +7,15 @@ from sqlalchemy.orm import Session
 
 
 class ImageContext(BaseModel):
-    """Společná část kontextu pro všechny image generátory.
+    """Zařazení kurzu v číselnících (předmět, blok, cílová skupina).
 
-    Obsahuje zařazení kurzu v číselnících (předmět, blok, cílová skupina),
-    podle kterých LLM volí obor, tón a úroveň abstrakce. Konkrétní agenti
-    (kurz, modul) ji rozšiřují o svá vlastní textová pole.
+    Podle něj se volí obor, tón a úroveň abstrakce coveru. CourseContext ho
+    rozšiřuje o texty kurzu a KRAUU kompetence.
     """
 
     subject_name: str | None = None
+    # Kód bloku (blok.a / blok.b / blok.c) - podle něj se určuje tón coveru kurzu
+    block_code: str | None = None
     block_name: str | None = None
     block_description: str | None = None
     target_name: str | None = None
@@ -23,38 +24,58 @@ class ImageContext(BaseModel):
 
 # ---------- Specifikace obrázku (structured output z LLM) ----------
 
-Tone = Literal["purple", "green", "blue", "rose", "orange"]
+# Tóny designového systému coverů (module-covers.md, kap. 3) - klíče COVER_TONES na frontendu.
+Tone = Literal[
+    "purple",
+    "green",
+    "blue",
+    "rose",
+    "orange",
+    "coral",
+    "clay",
+    "amber",
+    "olive",
+    "teal",
+    "cyan",
+    "azure",
+    "orchid",
+    "berry",
+    "slate",
+]
 
 
-class ImageSpec(BaseModel):
-    """Proměnné části obrázku - jediné, o čem rozhoduje LLM. Styl je pevný v šabloně."""
+class SchemaSpec(BaseModel):
+    """Obsah schématu v blobu - o tom rozhoduje LLM. Plocha a styl jsou pevné v šabloně."""
 
     mechanism: str = Field(
         description=(
             "Short English clause (max 12 words) completing 'a diagram showing how ...': "
             "the mechanism that is learned, never the course name or its icon. "
-            "Example: 'harvests flow through a cooperative to one fair price'."
+            "Example: 'data are grouped and compared'."
         )
     )
-    left_object: str = Field(
-        description="One closed shape for the left third (max 6 words): a tool or carrier of the topic."
-    )
-    right_schema: str = Field(
+    diagram: str = Field(
         description=(
-            "The diagram for the right two thirds (max 15 words) - what you would draw "
-            "on a whiteboard. Few elements, recognizable at 200 px width."
+            "The white line diagram drawn inside the central blob (max 15 words) - "
+            "what you would draw on a whiteboard in three strokes. One idea, 3-6 elements, "
+            "recognizable at 200 px width. A mechanism, never an icon, logo or object."
         )
     )
-    accent_element: str = Field(
-        description="The single element to highlight with the accent color (max 6 words): one path, node or result."
-    )
-    tone: Tone = Field(
+    highlighted_element: str = Field(
         description=(
-            "Color tone by domain: purple = mathematics and exact sciences, "
-            "green = AI, data and analytics, blue = software development, tools and versioning, "
-            "rose or orange = other domains."
+            "The single element of the diagram drawn in pure solid white (max 6 words): "
+            "one point, path, node or result. Everything else stays pale."
         )
     )
+
+
+class ImageSpec(SchemaSpec):
+    """Kompletní proměnné části obrázku: schéma od LLM + tón.
+
+    Tón LLM nevybírá - doplní ho kód podle bloku kurzu (resolve_course_tone).
+    """
+
+    tone: Tone
 
 
 # ---------- Výstup generování ----------
@@ -74,14 +95,14 @@ class GeneratedImageResult(BaseModel):
 class ImageGeneratorState(TypedDict):
     """Společný state grafu.
 
-    Konkrétní agenti přidávají jen svůj vstupní identifikátor (course_id / module_id);
-    ``context`` plní jejich vlastní load node.
+    CourseImageGeneratorState k němu přidává vstupní ``course_id``;
+    ``context`` plní load node kurzu.
     """
 
     db: Session
     # Klíč trackeru průběhu (api.src.agents.progress.image_key); None mimo background task
     progress_key: NotRequired[str | None]
-    # Vstupní data z DB (CourseContext / ModuleContext)
+    # Vstupní data z DB (CourseContext)
     context: NotRequired[ImageContext]
     # Proměnné části obrázku vybrané LLM
     image_spec: NotRequired[ImageSpec]

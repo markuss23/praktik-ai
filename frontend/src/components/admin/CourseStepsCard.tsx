@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronLeft, ChevronRight, Headphones, Loader2, Network, Plus, Trash2, X } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { ChevronLeft, ChevronRight, GalleryVerticalEnd, Headphones, Loader2, Network, Plus, Trash2, X } from 'lucide-react';
+import { Button, Hint } from '@/components/ui';
 import { useAdminNavigation } from '@/hooks/useAdminNavigation';
 import { BTN_KEEP_BOX, cn, czechPlural } from '@/lib/utils';
 import { useAdminChrome } from './AdminChromeProvider';
@@ -16,7 +16,8 @@ export const COURSE_STEPS: { key: CourseStep; label: string; hint: string }[] = 
   { key: 'pretest', label: 'Pretest', hint: 'Vstupní test k modulům' },
   { key: 'tests', label: 'Testy', hint: 'Procvičování a testy k modulům' },
   { key: 'final', label: 'Závěrečný test', hint: 'Test na konci kurzu' },
-  { key: 'summary', label: 'Souhrn', hint: 'Popis, obrázek a dokončení' },
+  // AI obrázky jsou dočasně vypnuté, původně 'Popis, obrázek a dokončení'
+  { key: 'summary', label: 'Souhrn', hint: 'Popis a dokončení' },
 ];
 
 export function courseStepLabel(step: CourseStep): string {
@@ -271,8 +272,8 @@ export interface StepModuleItem {
   onDelete?: () => void;
   /** Doplňkový obsah pod vybraným modulem (např. odkazy na otázky). */
   extra?: React.ReactNode;
-  // Ikony u modulu, ktery uz ma podcast nebo myslenkovou mapu
-  materials?: { podcast: boolean; mindmap: boolean };
+  // Ikony u modulu, ktery uz ma podcast, myslenkovou mapu nebo karticky
+  materials?: { podcast: boolean; mindmap: boolean; flashcards?: boolean };
 }
 
 interface StepModuleListProps {
@@ -313,26 +314,25 @@ export function StepModuleList({ items, onAdd }: StepModuleListProps) {
                   {item.title || 'Bez názvu'}
                   {item.isNew && <span className="ml-1.5 text-xs text-warning">(nový)</span>}
                 </span>
-                {(item.materials?.podcast || item.materials?.mindmap) && (
-                  <span
-                    className="flex shrink-0 items-center gap-1 text-muted-foreground"
-                    title={[item.materials.podcast && 'Má podcast', item.materials.mindmap && 'Má myšlenkovou mapu'].filter(Boolean).join(', ')}
-                  >
-                    {item.materials.podcast && <Headphones className="size-3" aria-hidden="true" />}
-                    {item.materials.mindmap && <Network className="size-3" aria-hidden="true" />}
-                    <span className="sr-only">
-                      {[item.materials.podcast && 'má podcast', item.materials.mindmap && 'má myšlenkovou mapu'].filter(Boolean).join(', ')}
+                {(item.materials?.podcast || item.materials?.mindmap || item.materials?.flashcards) && (
+                  <Hint label={[item.materials.podcast && 'Má podcast', item.materials.mindmap && 'Má myšlenkovou mapu', item.materials.flashcards && 'Má kartičky'].filter(Boolean).join(', ')}>
+                    <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+                      {item.materials.podcast && <Headphones className="size-3" aria-hidden="true" />}
+                      {item.materials.mindmap && <Network className="size-3" aria-hidden="true" />}
+                      {item.materials.flashcards && <GalleryVerticalEnd className="size-3" aria-hidden="true" />}
+                      <span className="sr-only">
+                        {[item.materials.podcast && 'má podcast', item.materials.mindmap && 'má myšlenkovou mapu', item.materials.flashcards && 'má kartičky'].filter(Boolean).join(', ')}
+                      </span>
                     </span>
-                  </span>
+                  </Hint>
                 )}
               </Button>
               {(item.badge ?? 0) > 0 && (
-                <span
-                  className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-primary-foreground"
-                  title="Komentáře z kontroly"
-                >
-                  {item.badge}
-                </span>
+                <Hint label="Komentáře z kontroly">
+                  <span className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-primary-foreground">
+                    {item.badge}
+                  </span>
+                </Hint>
               )}
               {item.isNew && item.onDelete && (
                 <Button

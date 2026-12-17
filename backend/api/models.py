@@ -26,6 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 from api.enums import (
     AuditAction,
     AttachType,
+    EmailStatus,
     Difficulty,
     EduLevel,
     PubResourceStatus,
@@ -901,6 +902,8 @@ class Module(TimestampMixin, SoftDeleteMixin, Base):
     image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Myšlenková mapa {root, branches: [{label, children}]} generovaná AI; None = není.
     mindmap: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Kartičky {cards: [{question, answer}]} generované AI; None = nejsou.
+    flashcards: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     course: Mapped[Course] = relationship(back_populates="modules")
 
@@ -1187,7 +1190,9 @@ class Enrollment(TimestampMixin, SoftDeleteMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
-    user: Mapped[User] = relationship(back_populates="enrollments", foreign_keys=[user_id])
+    user: Mapped[User] = relationship(
+        back_populates="enrollments", foreign_keys=[user_id]
+    )
     course: Mapped[Course] = relationship(back_populates="enrollments")
     last_visited_module: Mapped[Module | None] = relationship(
         "Module", foreign_keys=[last_visited_module_id]
@@ -1337,17 +1342,27 @@ class AiUsage(Base):
     """
     Spotřeba AI tokenů. Jeden řádek = jedno LLM volání.
     Plní se v agents.base.usage.UsageCallback. user_id je NULL u volání
-    mimo request uživatele (veřejný wiki chat, scheduler).
+    mimo request uživatele (veřejný wiki chat).
     """
 
     __tablename__ = "ai_usage"
-    __table_args__ = (Index("ix_ai_usage_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_usage_user_created", "user_id", "created_at"),
+        Index(
+            "ix_ai_usage_ip_hash_created",
+            "ip_hash",
+            "created_at",
+            postgresql_where=text("ip_hash IS NOT NULL"),
+        ),
+    )
 
     usage_id: Mapped[int] = mapped_column(
         BigInteger, Identity(start=1), primary_key=True
     )
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.user_id"))
     endpoint: Mapped[str | None] = mapped_column(String(255))
+    # HMAC-SHA256 IP adresy (hex) u anonymních volání; slouží k limitu dotazů bez přihlášení
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
     # Klíč system_setting, se kterým se LLM vytvořilo (např. course_module_enricher)
     agent: Mapped[str | None] = mapped_column(String(100))
     model: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -1945,3 +1960,61 @@ class AssessmentTurn(TimestampMixin, Base):
     payload: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     session: Mapped[AssessmentSession] = relationship(back_populates="turns")
+
+
+class NotificationOptOut(TimestampMixin, Base):
+    """
+    Tabulka pro ukládání preferencí emailových notifikací.
+    Existence řádku = notifikace vypnutá
+    Absence rádku = zapnutá (výchozí stav)
+    """
+
+    __tablename__ = "notification_opt_out"
+    __table_args__ = (
+        Index(
+            "uq_notification_opt_out_user_event", "user_id", "event_key", unique=True
+        ),
+    )
+
+    opt_out_id: Mapped[int] = mapped_column(
+        BigInteger, Identity(start=1), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.user_id", ondelete="CASCADE"), nullable=False
+    )
+    # identifikátor události, např course_generated, course_submitted
+    event_key: Mapped[str] = mapped_column(String(50), nullable=False)
+
+
+class EmailLog(Base):
+    """
+    Záznam o každém pokusu o odeslání e-mailu (úspěšném i neúspěšném).
+    Slouží k zobrazení historie e-mailů na profilu uživatele a k diagnostice SMTP.
+    """
+
+    __tablename__ = "email_log"
+    __table_args__ = (Index("ix_email_log_user_created", "user_id", "created_at"),)
+
+    log_id: Mapped[int] = mapped_column(BigInteger, Identity(start=1), primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user.user_id", ondelete="CASCADE")
+    )
+    course_id: Mapped[int | None] = mapped_column(
+        ForeignKey("course.course_id", ondelete="SET NULL")
+    )
+    # identifikátor události, např course_generated, course_submitted
+    event_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    # adresa v okamžiku odeslání, e-mail uživatele se může později změnit
+    recipient_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    body: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[EmailStatus] = mapped_column(
+        Enum(EmailStatus, name="email_status"), nullable=False
+    )
+    # text chyby SMTP, uživateli se nezobrazuje
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    course: Mapped[Course | None] = relationship(foreign_keys=[course_id])

@@ -1,4 +1,4 @@
-"""State pro wiki mentor agenta (RAG chat nad GitHub wiki obsahem)."""
+"""State pro wiki mentor agenta (RAG chat nad uživatelskou dokumentací wiki.md)."""
 
 from typing import TypedDict
 

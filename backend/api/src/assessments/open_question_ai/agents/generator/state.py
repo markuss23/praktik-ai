@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 class GeneratorState(TypedDict):
     db: Session
-    module_id: int
-    user_id: int
+    course_id: int
+    # None = course_final -> obsah všech modulů kurzu
+    module_id: int | None
     # Načteno z DB
     learn_content: NotRequired[str]
 

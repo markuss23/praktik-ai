@@ -54,6 +54,8 @@ import {
   AiCover,
   GitCover,
   MathCover,
+  PromptCover,
+  StatsCover,
   type CoverTone,
 } from "@/components/ui-kit/module-covers";
 import {
@@ -121,7 +123,12 @@ import {
 import { Textarea } from "@/components/ui-kit/textarea";
 import { Toaster, toast } from "@/components/ui-kit/toast";
 import { Row, Section, ThemeToggle } from "@/components/ui-kit/Showcase";
+import { CourseCard } from "@/components/ui/CourseCard";
+import { CourseIconCard } from "@/components/ui/CourseIconCard";
+import type { CourseItemProps } from "@/components/ui/CourseItemParts";
+import { Difficulty } from "@/api";
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER } from "@/lib/difficulty";
+import { CourseCardBanner } from "./course-card-drafts";
 import { cn, czechPlural } from "@/lib/utils";
 
 /** Popisky pro `<Select items>` — bez „vše", aby se uplatnil placeholder. */
@@ -165,6 +172,7 @@ const NAV_ITEMS = [
 const SECTIONS = [
   { value: "logo", label: "Logo" },
   { value: "barvy", label: "Barvy" },
+  { value: "fonty", label: "Fonty" },
   { value: "button", label: "Button" },
   { value: "alert", label: "Alert" },
   { value: "toast", label: "Toast" },
@@ -174,6 +182,7 @@ const SECTIONS = [
   { value: "tabs", label: "Tabs" },
   { value: "select", label: "Select" },
   { value: "card", label: "Card" },
+  { value: "card-drafts", label: "Card — návrhy kurzu" },
   { value: "card-cover", label: "Card — SVG covery" },
   { value: "card-review", label: "Card — ke schválení" },
   { value: "dialog", label: "Dialog" },
@@ -220,10 +229,101 @@ const COVER_TONE_ITEMS: { tone: CoverTone; token: string }[] = [
   { tone: "green", token: "--primary" },
   { tone: "blue", token: "--tip" },
   { tone: "orange", token: "--brand-accent" },
+  { tone: "coral", token: "--tone-coral" },
+  { tone: "clay", token: "--tone-clay" },
+  { tone: "amber", token: "--tone-amber" },
+  { tone: "olive", token: "--tone-olive" },
+  { tone: "teal", token: "--tone-teal" },
+  { tone: "cyan", token: "--tone-cyan" },
+  { tone: "azure", token: "--tone-azure" },
+  { tone: "orchid", token: "--tone-orchid" },
+  { tone: "berry", token: "--tone-berry" },
+  { tone: "slate", token: "--tone-slate" },
 ];
 
 /** Motivy se v ukázce tónů střídají, ať je vidět kresba na každém podkladu. */
-const COVER_MOTIFS = [MathCover, AiCover, GitCover];
+const COVER_MOTIFS = [MathCover, StatsCover, AiCover, GitCover, PromptCover];
+
+/** Všechny motivy coverů s tónem oboru, ve kterém se mají používat. */
+const COVER_MOTIF_ITEMS: {
+  name: string;
+  Cover: typeof MathCover;
+  tone: CoverTone;
+}[] = [
+  { name: "MathCover", Cover: MathCover, tone: "purple" },
+  { name: "StatsCover", Cover: StatsCover, tone: "purple" },
+  { name: "AiCover", Cover: AiCover, tone: "green" },
+  { name: "PromptCover", Cover: PromptCover, tone: "green" },
+  { name: "GitCover", Cover: GitCover, tone: "blue" },
+];
+
+/**
+ * Ukázkové kurzy pro návrhy karet: všechny tři stavy (rozpracovaný,
+ * nezapsaný, dokončený) a kurz bez oboru. `href` míří na sekci, ať klik
+ * v ukázce neodvede ze stránky. `cover` určuje motiv a barvu — návrh A ho
+ * kreslí jako cover, `CourseIconCard` jako dlaždici.
+ */
+const DRAFT_COURSES: { course: CourseItemProps }[] = [
+  {
+    course: {
+      id: "draft-ai",
+      title: "Úvod do generativní AI ve výuce",
+      description:
+        "Co generativní AI umí, kde selhává a jak ji bezpečně zapojit do běžné vyučovací hodiny.",
+      duration: 90,
+      difficulty: Difficulty.Beginner,
+      category: "Mediální výchova",
+      completedModules: 2,
+      totalModules: 6,
+      isEnrolled: true,
+      href: "#card-drafts",
+      cover: { motif: "ai", tone: "green" },
+    },
+  },
+  {
+    course: {
+      id: "draft-stats",
+      title: "AI a hodnocení žáků",
+      description:
+        "Jak s pomocí AI připravit kritéria hodnocení, zpětnou vazbu a přehled pokroku celé třídy.",
+      duration: 60,
+      difficulty: Difficulty.Intermediate,
+      category: "Primární vzdělávání",
+      totalModules: 5,
+      href: "#card-drafts",
+      cover: { motif: "stats", tone: "purple" },
+    },
+  },
+  {
+    course: {
+      id: "draft-prompt",
+      title: "Jak komunikovat s AI?",
+      description:
+        "Jak psát jasné a účinné zadání, aby vám AI dávala přesné a praktické odpovědi k vaší práci.",
+      duration: 86,
+      difficulty: Difficulty.CompleteBeginner,
+      category: "Český jazyk a literatura",
+      completedModules: 4,
+      totalModules: 4,
+      isEnrolled: true,
+      isCompleted: true,
+      cover: { motif: "prompt", tone: "green" },
+    },
+  },
+  {
+    course: {
+      id: "draft-math",
+      title: "Grafy a funkce s AI asistentem",
+      description:
+        "Od čtení grafů po odhad průběhu funkce — AI jako parťák, který vysvětlí každý krok.",
+      duration: 64,
+      difficulty: Difficulty.SlightlyAdvanced,
+      totalModules: 4,
+      href: "#card-drafts",
+      cover: { motif: "math", tone: "purple" },
+    },
+  },
+];
 
 /** Přilepený obsah stránky. Zvýrazňuje sekce, které jsou zrovna rozbalené. */
 function TableOfContents({
@@ -271,56 +371,116 @@ function TableOfContents({
 /**
  * Paleta tokenů z `globals.css`. Vzorky sahají na stejné proměnné jako
  * komponenty, takže se po přepnutí do tmavého režimu přebarví samy.
+ * Položka je [token, utilita, k čemu barva slouží].
  */
-const PALETTE: { group: string; swatches: [string, string][] }[] = [
+const PALETTE: { group: string; swatches: [string, string, string][] }[] = [
   {
     group: "brand",
     swatches: [
-      ["--primary", "bg-primary"],
-      ["--brand-accent", "bg-brand-accent"],
-      ["--gradient-l", "bg-gradient-l"],
-      ["--gradient-r", "bg-gradient-r"],
-      ["--ring", "bg-ring"],
+      ["--primary", "bg-primary", "Primary / Success"],
+      ["--brand-accent", "bg-brand-accent", "Brand accent (oranžová)"],
+      ["--gradient-l", "bg-gradient-l", "Gradient vlevo"],
+      ["--gradient-r", "bg-gradient-r", "Gradient vpravo"],
+      ["--ring", "bg-ring", "Focus ring"],
     ],
   },
   {
     group: "stavy",
     swatches: [
-      ["--success", "bg-success"],
-      ["--warning", "bg-warning"],
-      ["--destructive", "bg-destructive"],
-      ["--tip", "bg-tip"],
+      ["--success", "bg-success", "Success"],
+      ["--warning", "bg-warning", "Warning"],
+      ["--destructive", "bg-destructive", "Destructive / Error"],
+      ["--tip", "bg-tip", "Tip"],
     ],
   },
   {
     group: "povrchy",
     swatches: [
-      ["--background", "bg-background"],
-      ["--card", "bg-card"],
-      ["--popover", "bg-popover"],
-      ["--muted", "bg-muted"],
-      ["--secondary", "bg-secondary"],
-      ["--accent", "bg-accent"],
+      ["--background", "bg-background", "Pozadí stránky"],
+      ["--card", "bg-card", "Karty"],
+      ["--popover", "bg-popover", "Popovery"],
+      ["--muted", "bg-muted", "Muted plocha"],
+      ["--secondary", "bg-secondary", "Secondary plocha"],
+      ["--accent", "bg-accent", "Accent plocha (hover)"],
     ],
   },
   {
     group: "text a obrysy",
     swatches: [
-      ["--foreground", "bg-foreground"],
-      ["--muted-foreground", "bg-muted-foreground"],
-      ["--border", "bg-border"],
-      ["--input", "bg-input"],
+      ["--foreground", "bg-foreground", "Hlavní text"],
+      ["--secondary-foreground", "bg-secondary-foreground", "Text na secondary"],
+      ["--accent-foreground", "bg-accent-foreground", "Text na accent"],
+      ["--muted-foreground", "bg-muted-foreground", "Tlumený text"],
+      ["--border", "bg-border", "Rámečky"],
+      ["--input", "bg-input", "Rámečky inputů"],
     ],
   },
   {
     group: "grafy",
     swatches: [
-      ["--chart-1", "bg-chart-1"],
-      ["--chart-2", "bg-chart-2"],
-      ["--chart-3", "bg-chart-3"],
-      ["--chart-4", "bg-chart-4"],
-      ["--chart-5", "bg-chart-5"],
+      ["--chart-1", "bg-chart-1", "Graf 1"],
+      ["--chart-2", "bg-chart-2", "Graf 2"],
+      ["--chart-3", "bg-chart-3", "Graf 3"],
+      ["--chart-4", "bg-chart-4", "Graf 4"],
+      ["--chart-5", "bg-chart-5", "Graf 5"],
     ],
+  },
+];
+
+/** Tailwind utility pro řezy — musí být celé řetězce, jinak je build nenajde. */
+const WEIGHT_CLASS: Record<number, string> = {
+  400: "font-normal",
+  500: "font-medium",
+  600: "font-semibold",
+  700: "font-bold",
+  800: "font-extrabold",
+};
+
+/** Písma z `layout.tsx` / `globals.css` a k čemu které slouží. */
+const FONTS: {
+  name: string;
+  utility: string;
+  variable: string;
+  role: string;
+  sample: string;
+  sampleClass: string;
+  weights: number[];
+}[] = [
+  {
+    name: "Geist",
+    utility: "font-sans",
+    variable: "--font-geist-sans",
+    role: "Text a UI — výchozí písmo celé aplikace (body).",
+    sample: "Příliš žluťoučký kůň úpěl ďábelské ódy.",
+    sampleClass: "font-sans text-base",
+    weights: [400, 500, 600, 700],
+  },
+  {
+    name: "Geist",
+    utility: "font-heading",
+    variable: "--font-heading → --font-sans",
+    role: "Nadpisy komponent (karta, dialog, drawer, onboarding). Alias na Geist.",
+    sample: "Úvod do práce s umělou inteligencí",
+    sampleClass: "font-heading text-xl font-semibold",
+    weights: [500, 600],
+  },
+  {
+    name: "Geist Mono",
+    utility: "font-mono",
+    variable: "--font-geist-mono",
+    role: "Kód, tokeny a technické popisky.",
+    sample: 'const kurz = await getCourse("ai-ve-vyuce");',
+    sampleClass: "font-mono text-sm",
+    weights: [400, 500],
+  },
+  {
+    name: "Bricolage Grotesque",
+    utility: "font-display",
+    variable: "--font-bricolage",
+    role: "Velké nadpisy na landing page. Načtené jsou jen řezy 600, 700 a 800 — jiný řez prohlížeč jen dopočítá.",
+    sample: "Praktická AI pro učitele",
+    sampleClass: "font-display text-4xl font-bold tracking-tight",
+    weights: [600, 700, 800],
   },
 ];
 
@@ -383,10 +543,12 @@ function useTokenHexes() {
 function Swatch({
   token,
   utility,
+  role,
   hex,
 }: {
   token: string;
   utility: string;
+  role: string;
   hex?: string;
 }) {
   return (
@@ -395,6 +557,9 @@ function Swatch({
         className={cn("border-border h-14 rounded-lg border shadow-sm", utility)}
       />
       <div className="min-w-0 leading-snug">
+        <p className="text-foreground truncate text-xs font-medium" title={role}>
+          {role}
+        </p>
         <p className="text-foreground truncate font-mono text-[11px]">{token}</p>
         <p className="text-muted-foreground truncate font-mono text-[10px]">
           {utility}
@@ -734,11 +899,12 @@ function UiKitContent() {
           {PALETTE.map(({ group, swatches }) => (
             <Row key={group} label={group} className="block">
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-                {swatches.map(([token, utility]) => (
+                {swatches.map(([token, utility, role]) => (
                   <Swatch
                     key={token}
                     token={token}
                     utility={utility}
+                    role={role}
                     hex={hexes[token]}
                   />
                 ))}
@@ -754,6 +920,56 @@ function UiKitContent() {
               </p>
             </div>
           </Row>
+        </Section>
+
+        <Section
+          value="fonty"
+          title="Fonty"
+          description="Písma z next/font (layout.tsx), namapovaná v globals.css na Tailwind utility. Geist a Geist Mono jsou variabilní a mají latin-ext, takže česká diakritika sedí."
+        >
+          {FONTS.map((font) => (
+            <Row key={font.utility} label={font.utility} className="block">
+              <div className="border-border flex min-w-0 flex-col gap-4 rounded-xl border p-5">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="text-foreground text-sm font-semibold">
+                      {font.name}
+                    </p>
+                    <p className="text-muted-foreground font-mono text-[11px]">
+                      {font.variable}
+                    </p>
+                  </div>
+                  <p className="text-muted-foreground text-sm">{font.role}</p>
+                </div>
+
+                <p className={cn("text-foreground break-words", font.sampleClass)}>
+                  {font.sample}
+                </p>
+
+                <div className="border-border flex flex-col gap-2 border-t pt-4">
+                  {font.weights.map((weight) => (
+                    <div
+                      key={weight}
+                      className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5"
+                    >
+                      <span className="text-muted-foreground w-32 shrink-0 font-mono text-[11px]">
+                        {weight} · {WEIGHT_CLASS[weight]}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-foreground min-w-0 text-lg",
+                          font.utility,
+                          WEIGHT_CLASS[weight]
+                        )}
+                      >
+                        Aa Čč Řř Žž 0123456789
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Row>
+          ))}
         </Section>
 
         <Section
@@ -1420,9 +1636,39 @@ function UiKitContent() {
         </Section>
 
         <Section
+          value="card-drafts"
+          title="Card — návrhy karty kurzu"
+          description={'Dva návrhy vedle současné CourseCard. Data, stavy i spodek karty (meta, průběh po modulech, CTA) jsou stejné — mění se jen hlavička. A: SVG cover modulu zabírá přesně čtvrtinu karty (mřížka 1fr / 3fr), obor je v bublině nad názvem (na coveru by se srazil s blobem). B (vybraný, běží v katalogu na /kurzy a na úvodní stránce jako CourseIconCard): místo fotky dlaždice s SVG coverem (variant="icon"), vedle ní obor jako popisek verzálkami a název, pod nimi popis. Barva dlaždice je podle bloku kurzu, motiv podle id (courseCover). Karty jsou v ukázce ve stavech rozpracovaný · nezapsaný · dokončený · bez oboru.'}
+        >
+          <Row label="současná" className="block">
+            <div className="grid gap-6 md:grid-cols-2">
+              {DRAFT_COURSES.slice(0, 2).map(({ course }) => (
+                <CourseCard key={course.id} {...course} />
+              ))}
+            </div>
+          </Row>
+
+          <Row label="A · cover 25 %" className="block">
+            <div className="grid gap-6 md:grid-cols-2">
+              {DRAFT_COURSES.map(({ course }) => (
+                <CourseCardBanner key={course.id} {...course} />
+              ))}
+            </div>
+          </Row>
+
+          <Row label="B · CourseIconCard (katalog)" className="block">
+            <div className="grid gap-6 md:grid-cols-2">
+              {DRAFT_COURSES.map(({ course }) => (
+                <CourseIconCard key={course.id} {...course} />
+              ))}
+            </div>
+          </Row>
+        </Section>
+
+        <Section
           value="card-cover"
           title="Card — SVG covery modulů"
-          description="Cover jako komponenta, ne bitmapa. Plochá kresba v SVG na plné značkové barvě z tokenů (--gradient-r, --primary, --tip, …) — škáluje se, váží pár kB, v tmavém režimu se přebarví sama a do karty jde místo <Image>. Podklad se přepíná přes `tone`: příbuzná témata sdílí barvu, jiný obor dostane jinou."
+          description="Cover jako komponenta, ne bitmapa. Stejný jazyk jako plocha onboardingu — světlý nádech tónu, dva kruhy a blob v plné barvě z tokenů (--gradient-r, --primary, --tip, …). V blobu místo ikony malé schéma, podle kterého se modul pozná: graf funkce, sloupce, síť, větve. Celé je to jedno SVG — škáluje se, váží pár kB, v tmavém režimu se přebarví samo a do karty jde místo <Image>. Barva se přepíná přes `tone`: příbuzná témata sdílí barvu, jiný obor dostane jinou."
         >
           <Row label="karty modulů" className="block">
             <div className="grid max-w-xl gap-8">
@@ -1506,16 +1752,34 @@ function UiKitContent() {
             </div>
           </Row>
 
-          <Row label="samotný cover" className="block">
-            <div className="grid max-w-xl gap-4">
-              <MathCover className="rounded-md" />
-              <AiCover tone="green" className="rounded-md" />
-              <GitCover tone="blue" className="rounded-md" />
+          <Row label="motivy" className="block">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {COVER_MOTIF_ITEMS.map(({ name, Cover, tone }) => (
+                <figure key={name} className="m-0 flex flex-col gap-1.5">
+                  <Cover tone={tone} className="rounded-md" />
+                  <figcaption className="text-muted-foreground font-mono text-[11px]">
+                    {`<${name} tone="${tone}" />`}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </Row>
+
+          <Row label='variant="icon"' className="block">
+            <div className="flex flex-wrap gap-4">
+              {COVER_MOTIF_ITEMS.map(({ name, Cover, tone }) => (
+                <figure key={name} className="m-0 flex flex-col items-center gap-1.5">
+                  <Cover tone={tone} variant="icon" className="size-24 rounded-2xl" />
+                  <figcaption className="text-muted-foreground font-mono text-[11px]">
+                    {name}
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </Row>
 
           <Row label="tone" className="block">
-            <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               {COVER_TONE_ITEMS.map(({ tone, token }, i) => {
                 const Cover = COVER_MOTIFS[i % COVER_MOTIFS.length];
                 return (
@@ -1524,6 +1788,20 @@ function UiKitContent() {
                     <figcaption className="text-muted-foreground font-mono text-[11px]">
                       {tone} · {token}
                     </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          </Row>
+
+          <Row label='tone · variant="icon"' className="block">
+            <div className="flex flex-wrap gap-4">
+              {COVER_TONE_ITEMS.map(({ tone }, i) => {
+                const Cover = COVER_MOTIFS[i % COVER_MOTIFS.length];
+                return (
+                  <figure key={tone} className="m-0 flex flex-col items-center gap-1.5">
+                    <Cover tone={tone} variant="icon" className="size-20 rounded-2xl" />
+                    <figcaption className="text-muted-foreground font-mono text-[11px]">{tone}</figcaption>
                   </figure>
                 );
               })}

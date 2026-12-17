@@ -13,6 +13,8 @@ interface SocraticDialogProps {
   startLabel: string;
   // Závěrečný test kurzu: AI se ptá na obsah celého kurzu
   courseLevel?: boolean;
+  // Téma a první otázku zadal lektor (socratic_dialog), jinak je vybírá AI
+  lecturerTopic?: boolean;
 }
 
 type Message =
@@ -96,7 +98,7 @@ function TypingMessage({ note }: { note?: string }) {
 
 // Sokratovský dialog jako konverzace: AI se ptá, student odpovídá zprávami.
 // Hodnocení v průběhu nemá (backend vrací is_correct bez významu), výsledek a shrnutí až na konci.
-export function SocraticDialog({ session, startLabel, courseLevel = false }: SocraticDialogProps) {
+export function SocraticDialog({ session, startLabel, courseLevel = false, lecturerTopic = false }: SocraticDialogProps) {
   const {
     phase, current, answer, setAnswer, answered, pendingAnswer, missingHistory,
     result, starting, submitting, errorMsg, canSubmit, start, submit,
@@ -168,8 +170,10 @@ export function SocraticDialog({ session, startLabel, courseLevel = false }: Soc
           <div>
             <p className="font-semibold text-foreground">Rozhovor s AI</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-              AI vybere téma z obsahu {courseLevel ? 'kurzu' : 'modulu'} a položí vám k němu otázku.
-              Na vaše odpovědi bude navazovat dalšími. Odpovídejte vlastními slovy, hodnocení
+              {lecturerTopic
+                ? 'Rozhovor začne otázkou, kterou připravil lektor.'
+                : `AI vybere téma z obsahu ${courseLevel ? 'kurzu' : 'modulu'} a položí vám k němu otázku.`}
+              {' '}Na vaše odpovědi bude AI navazovat dalšími. Odpovídejte vlastními slovy, hodnocení
               v průběhu neuvidíte. Na konci dostanete shrnutí a výsledek.
             </p>
           </div>
@@ -220,7 +224,7 @@ export function SocraticDialog({ session, startLabel, courseLevel = false }: Soc
 
         {(starting || submitting) && (
           <Appear key={starting ? 'typing-start' : `typing-${answered.length}`}>
-            <TypingMessage note={starting ? 'Vybírám téma a připravuji první otázku…' : undefined} />
+            <TypingMessage note={starting ? (lecturerTopic ? 'Připravuji rozhovor…' : 'Vybírám téma a připravuji první otázku…') : undefined} />
           </Appear>
         )}
       </div>
@@ -243,7 +247,9 @@ export function SocraticDialog({ session, startLabel, courseLevel = false }: Soc
             <p className="mt-0.5 text-sm text-muted-foreground">
               {finished.isPassed
                 ? 'Rozhovor je u konce, shrnutí najdete výše.'
-                : 'Projděte si látku a zkuste nový rozhovor, téma může být jiné.'}
+                : lecturerTopic
+                  ? 'Projděte si látku a zkuste nový rozhovor.'
+                  : 'Projděte si látku a zkuste nový rozhovor, téma může být jiné.'}
             </p>
           </div>
           {!finished.isPassed && (

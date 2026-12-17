@@ -20,6 +20,7 @@ import {
   ModuleUpdate,
   AssessmentsApi,
   TicketsApi,
+  CompetencesApi,
   ResponseError,
   ClosedQuestionsSettingsFromJSON,
   ClosedQuestionsSettingsToJSON,
@@ -29,10 +30,13 @@ import {
   OpenQuestionAISettingsToJSON,
   SocraticDialogAISettingsFromJSON,
   SocraticDialogAISettingsToJSON,
+  SocraticDialogSettingsFromJSON,
+  SocraticDialogSettingsToJSON,
   type AssessmentContext,
   type ClosedQuestionsSettings,
   type ClosedQuestionsAISettings,
   type SocraticDialogAISettings,
+  type SocraticDialogSettings,
   type MentorScope,
   type PretestSettings,
   type SessionStartResponse,
@@ -90,6 +94,7 @@ export const ratingsApi = new RatingsApi(configuration);
 export const collectionsApi = new CollectionsApi(configuration);
 export const assessmentsApi = new AssessmentsApi(configuration);
 export const ticketsApi = new TicketsApi(configuration);
+export const competencesApi = new CompetencesApi(configuration);
 
 // ============ Auth / Current User ============
 
@@ -333,6 +338,11 @@ export async function getModulePodcastProgress(moduleId: number) {
 // Myslenkova mapa modulu: jedno volani AI, odpoved uz obsahuje ulozeny strom
 export async function generateModuleMindmap(moduleId: number) {
   return agentsApi.generateModuleMindmap({ moduleId });
+}
+
+// Karticky modulu: generator a LLM soudce v jednom requestu, odpoved uz obsahuje ulozenou sadu
+export async function generateModuleFlashcards(moduleId: number) {
+  return agentsApi.generateModuleFlashcards({ moduleId });
 }
 
 // WAV podcastu jako blob; endpoint chce Bearer token, takze <audio src> primo nejde
@@ -712,6 +722,16 @@ export async function getRecommendedCourses(limit: number = 3) {
   return data.map((c) => CourseFromJSON(c));
 }
 
+// Kompetenční profil přihlášeného uživatele podle KRAUU (vstup, výstup, růst, historie)
+export async function getMyCompetenceProfile() {
+  return competencesApi.getMyCompetenceProfile();
+}
+
+// Agregace KRAUU přes všechny uživatele, jen superadmin; bez courseId za celou platformu
+export async function getCompetenceStats(courseId?: number) {
+  return competencesApi.getCompetenceStats({ courseId });
+}
+
 export async function listEnrollments(params?: {
   courseId?: number;
   userId?: number;
@@ -781,7 +801,8 @@ export async function submitAssessmentAnswer(sessionId: number, answer: string) 
 // se konfigurace čtou z `raw` odpovědi a nastavení převádí podle kódu formátu.
 
 /** Nastavení formátu (kromě pretestu); každý formát vyplní jen svá pole. */
-export type AssessmentFormatSettings = ClosedQuestionsSettings & ClosedQuestionsAISettings & SocraticDialogAISettings;
+export type AssessmentFormatSettings = ClosedQuestionsSettings & ClosedQuestionsAISettings & SocraticDialogAISettings
+  & SocraticDialogSettings;
 
 type SettingsConverter = {
   fromJson: (json: unknown) => AssessmentFormatSettings;
@@ -793,6 +814,7 @@ const FORMAT_SETTINGS: Record<string, SettingsConverter> = {
   closed_questions_ai: { fromJson: ClosedQuestionsAISettingsFromJSON, toJson: ClosedQuestionsAISettingsToJSON },
   open_question_ai: { fromJson: OpenQuestionAISettingsFromJSON, toJson: OpenQuestionAISettingsToJSON },
   socratic_dialog_ai: { fromJson: SocraticDialogAISettingsFromJSON, toJson: SocraticDialogAISettingsToJSON },
+  socratic_dialog: { fromJson: SocraticDialogSettingsFromJSON, toJson: SocraticDialogSettingsToJSON },
 };
 
 /** Null u pretestu (obsah přes getPretestContent) a u formátu, který frontend nezná. */
@@ -953,13 +975,6 @@ export interface SystemSettingResponse {
   updatedAt: string;
 }
 
-export interface SystemSettingUpdate {
-  name?: string;
-  model?: string;
-  prompt?: string;
-  description?: string;
-}
-
 async function fetchWithAuth(path: string, options: RequestInit = {}) {
   const token = await getValidAccessToken();
   const headers: Record<string, string> = {
@@ -988,17 +1003,6 @@ function mapSettingFromApi(raw: Record<string, unknown>): SystemSettingResponse 
 export async function listSystemSettings(): Promise<SystemSettingResponse[]> {
   const data = await fetchWithAuth('/api/v1/superadmin/settings');
   return (data as Record<string, unknown>[]).map(mapSettingFromApi);
-}
-
-export async function updateSystemSetting(
-  settingId: number,
-  update: SystemSettingUpdate,
-): Promise<SystemSettingResponse> {
-  const data = await fetchWithAuth(`/api/v1/superadmin/settings/${settingId}`, {
-    method: 'PUT',
-    body: JSON.stringify(update),
-  });
-  return mapSettingFromApi(data as Record<string, unknown>);
 }
 
 //  Public Resources (Veřejná databáze) API functions

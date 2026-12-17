@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { LearnBlock, Status, type MindMap } from '@/api';
+import { LearnBlock, Status, type Flashcards, type MindMap } from '@/api';
 import {
   updateModule, createModule, createLearnBlock, updateLearnBlock, updateCourseStatus,
 } from '@/lib/api-client';
 import { ModuleAiMaterialsPanel } from '@/components/admin/ModuleAiMaterialsPanel';
 import { MODULE_PODCAST_FINISHED_EVENT, type ModulePodcastFinishedDetail } from '@/components/admin/ModulePodcastGenerationProvider';
-import { hasMindmap, hasPodcast, type ModuleMaterials } from '@/lib/module-materials';
+import { hasFlashcards, hasMindmap, hasPodcast, type ModuleMaterials } from '@/lib/module-materials';
 import { UpdateCourseStatusStatusEnum } from '@/api/apis/CoursesApi';
 import {
   CoursePageHeader, PageFooterActions, LoadingState, ErrorState, CourseCreationTabs, CourseRubric, ModuleCategoryFields,
@@ -65,25 +65,27 @@ interface LocalModule {
 const PEREX_MAX_LENGTH = 255;
 
 // Pohled karty editoru: text prirucky, nebo AI materialy vybraneho modulu
-type EditorView = 'text' | 'podcast' | 'map';
+type EditorView = 'text' | 'podcast' | 'map' | 'flashcards';
 
 // Segmentovy prepinac ve stylu Procvicovani / Test modulu (CourseTestsView)
-const EDITOR_VIEW_LIST = 'grid w-full grid-cols-3 gap-1 border border-border p-1 group-data-horizontal/tabs:h-auto sm:inline-grid sm:w-fit';
+const EDITOR_VIEW_LIST = 'grid w-full grid-cols-2 gap-1 border border-border p-1 group-data-horizontal/tabs:h-auto sm:inline-grid sm:w-fit sm:grid-cols-[repeat(4,auto)]';
 const EDITOR_VIEW_TAB = [
-  // Na uzkem telefonu se "Myslenkova mapa" do tretiny sirky nevejde, popisky se zalamuji
-  'h-auto min-w-0 rounded-md px-2 py-1 text-center whitespace-normal leading-tight sm:min-w-32 sm:px-3 sm:whitespace-nowrap',
+  // Na telefonu 2x2, ctyri popisky se do jednoho radku nevejdou; od sm sirka podle popisku,
+  // pevna min. sirka by se vedle Tvorby kurzu (lg) do karty editoru nevesla
+  'h-auto min-w-0 rounded-md px-2 py-1 text-center whitespace-normal leading-tight sm:px-3 sm:whitespace-nowrap',
   'text-muted-foreground hover:bg-card hover:text-foreground',
   'data-active:bg-gradient-r data-active:text-primary-foreground data-active:shadow-sm',
 ].join(' ');
 
-// Backend generuje podcast a mapu jen v rozpracovanem kurzu
+// Backend generuje podcast, mapu i karticky jen v rozpracovanem kurzu
 const AI_EDITABLE_STATUSES: string[] = [Status.Draft, Status.Generated, Status.Edited];
 
 const htmlHasText = (html: string | undefined) => !!html && html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0;
 
-const materialsOf = (m: { podcastTranscript?: ModuleMaterials['podcastTranscript']; mindmap?: ModuleMaterials['mindmap'] }): ModuleMaterials => ({
+const materialsOf = (m: Partial<ModuleMaterials>): ModuleMaterials => ({
   podcastTranscript: m.podcastTranscript ?? null,
   mindmap: m.mindmap ?? null,
+  flashcards: m.flashcards ?? null,
 });
 
 // Co z modulu posíláme na PUT /modules — podle toho poznáme, jestli se změnil.
@@ -293,7 +295,7 @@ export function CourseContentView({ courseId, initialModuleId }: CourseContentVi
   const [moduleMetaOpen, setModuleMetaOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [editorView, setEditorView] = useState<EditorView>('text');
-  // Podcast a mapa po modulech; lokalne vygenerovane maji prednost pred daty z cache kurzu
+  // Podcast, mapa a karticky po modulech; lokalne vygenerovane maji prednost pred daty z cache kurzu
   const [materials, setMaterials] = useState<Record<number, ModuleMaterials>>({});
   const locallyUpdatedRef = useRef(new Set<number>());
   const { focusMode } = useAdminChrome();
@@ -413,7 +415,7 @@ export function CourseContentView({ courseId, initialModuleId }: CourseContentVi
     setContentInitialized(true);
   }, [courseData, editor, initialModuleId, catalogsLoading, neuroPrinciples]);
 
-  // Podcast a mapa z dat kurzu (i po revalidaci cache), lokalne vygenerovane se neprepisuji
+  // Podcast, mapa a karticky z dat kurzu (i po revalidaci cache), lokalne vygenerovane se neprepisuji
   useEffect(() => {
     if (!courseData) return;
     setMaterials((prev) => {
@@ -708,7 +710,11 @@ export function CourseContentView({ courseId, initialModuleId }: CourseContentVi
       selected: index === selectedModuleIndex,
       badge: feedbackCountByModule(module.moduleId),
       isNew: module.isTemporary,
-      materials: { podcast: hasPodcast(materials[module.moduleId]), mindmap: hasMindmap(materials[module.moduleId]) },
+      materials: {
+        podcast: hasPodcast(materials[module.moduleId]),
+        mindmap: hasMindmap(materials[module.moduleId]),
+        flashcards: hasFlashcards(materials[module.moduleId]),
+      },
       onSelect: () => {
         setSelectedModuleIndex(index);
         onPicked?.();
@@ -842,16 +848,17 @@ export function CourseContentView({ courseId, initialModuleId }: CourseContentVi
                   <TabsTrigger value="text" className={EDITOR_VIEW_TAB}>Text</TabsTrigger>
                   <TabsTrigger value="podcast" className={EDITOR_VIEW_TAB}>Podcast</TabsTrigger>
                   <TabsTrigger value="map" className={EDITOR_VIEW_TAB}>Myšlenková mapa</TabsTrigger>
+                  <TabsTrigger value="flashcards" className={EDITOR_VIEW_TAB}>Kartičky</TabsTrigger>
                 </TabsList>
               </Tabs>
             )}
           </div>
 
           {selectedModule && (
-            // Panel zustava namontovany, aby bezici generovani mapy prezilo prepnuti na Text
+            // Panel zustava namontovany, aby bezici generovani mapy a karticek prezilo prepnuti na Text
             <div className={cn('flex-1 overflow-y-auto p-4 sm:p-6', activeEditorView === 'text' && 'hidden')}>
               <ModuleAiMaterialsPanel
-                view={activeEditorView === 'map' ? 'map' : 'podcast'}
+                view={activeEditorView === 'text' ? 'podcast' : activeEditorView}
                 moduleId={selectedModule.moduleId}
                 moduleTitle={selectedModule.title}
                 materials={materials[selectedModule.moduleId]}
@@ -860,6 +867,7 @@ export function CourseContentView({ courseId, initialModuleId }: CourseContentVi
                 // Chyba ulozeni (napr. kategorie modulu) je videt jen v pohledu Text
                 onSaveFailed={() => setEditorView('text')}
                 onMindmapGenerated={(moduleId: number, mindmap: MindMap) => setModuleMaterials(moduleId, { mindmap })}
+                onFlashcardsGenerated={(moduleId: number, flashcards: Flashcards) => setModuleMaterials(moduleId, { flashcards })}
               />
             </div>
           )}

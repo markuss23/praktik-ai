@@ -1,6 +1,6 @@
 # AI agenti
 
-LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových map, embeddingů a pro chat s mentorem. Agent je graf uzlů nad sdíleným `state`, spouští ho tenká service třída a volá ho router v `api/src/agents/routers.py`.
+LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových map, kartiček, embeddingů a pro chat s mentorem. Agent je graf uzlů nad sdíleným `state`, spouští ho tenká service třída a volá ho router v `api/src/agents/routers.py`.
 
 ## Přehled
 
@@ -9,11 +9,11 @@ LangGraph agenti pro generování kurzů, obrázků, podcastů, myšlenkových m
 | `course_generator` | Z nahraných podkladů vygeneruje moduly kurzu. | `course_id` → moduly, learn blocky, číselníky, pretesty v DB | `POST /agents/generate-course` (background task) |
 | `mentor` | RAG chat nad obsahem kurzu. | otázka + `learn_block_id`/`course_id` → HTML odpověď | `POST /agents/learn-blocks-chat` |
 | `embedding_generator` | Rozseká learn blocky na chunky a uloží embeddingy. | `course_id` → řádky v kolekci `course_embeddings` | `POST /agents/generate-course-embeddings` |
-| `image_generator/course` | Vygeneruje cover kurzu. | `course_id` → 1280×720 WebP v SeaweedFS, nastaví se kurzu | `POST /agents/generate-course-images` (background task) |
-| `image_generator/module` | Vygeneruje obrázek modulu. | `module_id` → `module-images/<id>/image.<ext>` v SeaweedFS | `POST /agents/generate-module-images` (background task) |
+| `image_generator/course` | Vygeneruje cover kurzu. | `course_id` → čtverec 1:1 (generuje se 1024×1024, uloží jako 512×512 WebP) v SeaweedFS, nastaví se kurzu | `POST /agents/generate-course-images` (background task) |
 | `podcast_generator` | Podcast k modulu: dialog dvou hlasů (host, expert). | `module_id` → scénář (LLM) → hlas (OpenAI Realtime) → `module-podcasts/<id>/podcast.wav`, `module.podcast_path` + `podcast_transcript` | `POST /agents/generate-module-podcast` (background task) |
 | `mindmap_generator` | Myšlenková mapa modulu. Není to graf, jen jedno LLM volání. | `module_id` → strom `{root, branches: [{label, children}]}` → `module.mindmap` | `POST /agents/generate-module-mindmap` (synchronně) |
-| `wiki/agent` | Stáhne GitHub wiki a zaindexuje ji. | repo z `settings.wiki` → kolekce `wiki_embeddings` | APScheduler (`wiki/agent/scheduler.py`), `POST /agents/wiki-sync` (superadmin) |
+| `flashcards_generator` | Kartičky otázka/odpověď k modulu. Není to graf: LLM generátor, regex filtr a LLM soudce s rubrikou. | `module_id` → `{cards: [{question, answer}]}` → `module.flashcards` | `POST /agents/generate-module-flashcards` (synchronně) |
+| `wiki/agent` | Zaindexuje uživatelskou dokumentaci `wiki.md` (bez sekce Technické detaily). | `api/src/**/wiki.md` → kolekce `wiki_embeddings` | `POST /agents/wiki-sync` (superadmin) |
 | `wiki/mentor` | RAG chat nad wiki. | otázka → odpověď | `POST /agents/wiki-chat` (bez přihlášení) |
 | `open_question_evaluator` | Vyhodnotí odpověď na otevřenou otázku. Není to graf, jen jedno LLM volání. | otázka + odpověď → `is_correct`, `feedback` | `api/src/assessments/pretest/service.py` |
 
@@ -38,11 +38,13 @@ Kde jsou prompty:
 | --- | --- | --- |
 | `course_summarizer`, `course_planner`, `course_module_enricher`, `open_question_evaluator` | `system_setting.prompt` | ne |
 | `mentor_router`, `mentor_reranker`, `mentor_answer` | soubory `mentor/*.md`, sloupec `prompt` je prázdný a nečte se | ne (model musí být v DB) |
-| `image_generator_prompt`, `module_image_generator_prompt` | `system_setting.prompt`, ale v seedu nejsou | `claude-sonnet-5` + `render_system_prompt(...)` |
+| `image_generator_prompt` | `system_setting.prompt`, ale v seedu nejsou | `claude-sonnet-5` + `render_system_prompt(...)` |
 | `image_generator_model` | jen sloupec `model` (OpenAI image model) | `gpt-image-2` |
 | `module_podcast_script` | soubor `podcast_generator/prompt.md`, z DB se čte jen model | ne (model musí být v DB) |
 | `module_podcast_tts_model` | jen sloupec `model` (OpenAI Realtime model, např. `gpt-realtime-2.1-mini`) | ne (model musí být v DB) |
 | `module_mindmap` | soubor `mindmap_generator/prompt.md`, z DB se čte jen model | ne (model musí být v DB) |
+| `module_flashcards` | soubor `flashcards_generator/prompt.md`, z DB se čte jen model. Do existující DB ho vloží migrace `0042_module_flashcards.sql`. | ne (model musí být v DB) |
+| `module_flashcards_judge` | soubor `flashcards_generator/judge_prompt.md`, z DB se čte jen model. Do existující DB ho vloží migrace `0043_flashcards_judge.sql`. | ne, ale chybějící klíč generování neshodí (viz Pozor na) |
 | `wiki_mentor_answer` | `system_setting.prompt`, v seedu není | `gpt-4o-mini` + `DEFAULT_PROMPT` |
 
 Výchozí hodnoty jsou v `SYSTEM_SETTINGS` v `api/seed.py`. `seed_db()` je vloží jen do prázdné tabulky. Změny v seedu se do existující DB propíšou skriptem:
@@ -53,7 +55,7 @@ python -m scripts.update_system_settings                 # všechny klíče
 python -m scripts.update_system_settings course_planner  # jen vybrané
 ```
 
-Skript přepíše `name`, `model`, `prompt`, `description`. Ruční úpravy z adminu se ztratí. Superadmin mění nastavení přes `GET /superadmin/settings` a `PUT /superadmin/settings/{setting_id}`.
+Skript přepíše `name`, `model`, `prompt`, `description`. Nastavení jde měnit jen tímto skriptem nebo migrací. Superadmin je přes `GET /superadmin/settings` jen čte.
 
 Embeddingy jsou napevno `text-embedding-3-large` (`vector_store.py`, `wiki/vector_store.py`). Převod souborů v `base/loaders/base.py` volá napevno `gpt-4o-transcribe` (audio/video) a `gpt-4o` (popis obrázků v MarkItDown).
 
@@ -101,7 +103,7 @@ flowchart TD
 
 - Každé volání LLM z `create_chat_llm` zapíše řádek do `ai_usage` (`user_id`, `endpoint`, `model`, `input_tokens`, `output_tokens`). Dělá to `UsageCallback` v `base/usage.py`. Volání mimo LangChain (hlas podcastu) zapisují přes `record_usage`.
 - Komu se tokeny připíšou, určuje `ContextVar` `usage_context`. Nastavuje ho dependency `ai_budget` v `api/dependencies.py`. Background tasky z `asyncio.create_task` ho zdědí.
-- `ai_budget` je na routerech `agents` a `assessments` (`api/src/routers.py`). Veřejný `wiki-chat` a scheduler ho nemají, zapisují s `user_id = NULL`.
+- `ai_budget` je na routerech `agents` a `assessments` (`api/src/routers.py`). Veřejný `wiki-chat` ho nemá, zapisují s `user_id = NULL`.
 - Limit: env `AI_DAILY_TOKEN_LIMIT` (`settings.ai_daily_token_limit`), default `0` = vypnuto, jen se sbírá.
 - Limit platí jen pro roli `user` a jen pro jiné metody než `GET`. Sčítá `input + output` za posledních 24 h (klouzavé okno). Při překročení vrátí 429 „Vyčerpali jste denní limit AI.“
 
@@ -127,19 +129,23 @@ flowchart TD
 | `embedding_generator/` | `load_course_data` → `generate_embeddings` |
 | `podcast_generator/` | `load_context` → `write_script` → `synthesize`. Prompt scénáře v `prompt.md`. Modely z DB (`module_podcast_script`, `module_podcast_tts_model`), hlasy jsou konstanty v `nodes.py` (`marin`/`cedar`) |
 | `mindmap_generator/` | `service.py` (LLM volání), `schemas.py` (strom se 3 pevnými úrovněmi + `to_mermaid`, bez DB, importují ho i schémata API), `prompt.md` |
+| `flashcards_generator/` | `service.py` (generátor → `is_bad_card` → soudce `_judge`), `schemas.py` (`Flashcards`; `is_bad_card`: regex na odkaz na zdroj, otázku ano/ne a spojenou otázku; `CardVerdict`/`JudgeResult` = rubrika soudce; `apply_verdicts`; bez DB), `prompt.md`, `judge_prompt.md` |
 | `image_generator/` | společný graf `load_context` → `build_prompt` → `generate_image`; `course/` a `module/` dodají kontext a prompt; `prompt_template.py` = pevný styl |
-| `wiki/agent/` | `clone_or_pull_wiki` → `load_pages` → `generate_embeddings`, scheduler |
+| `wiki/agent/` | `clone_or_pull_wiki` → `load_pages` → `generate_embeddings` |
 | `wiki/mentor/` | `query_vector_store` → `generate_answer` |
 | `open_question_evaluator.py` | bezstavové vyhodnocení otevřené otázky |
 | `../api/src/agents/` | router, schémata, tracker průběhu (`progress.py`, v DB) |
 
 ## Pozor na
 
-- Prompty mentora jsou v `.md` souborech. Úprava `prompt` u `mentor_*` v adminu nic nezmění, mění se jen model.
-- `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_*`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`).
-- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text`.
+- Prompty mentora jsou v `.md` souborech. `prompt` u `mentor_*` v DB se nečte, čte se jen model.
+- `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_answer`, `mentor_reranker`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`, `module_flashcards`). U `mentor_router` chybu zachytí fallback `needs_retrieval=True`.
+- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text` (včetně popisu obrázků přes MarkItDown s `gpt-4o`).
 - Hlas podcastu jde přes Realtime API (WebSocket, balík `websockets`), ne přes Speech API: `gpt-4o-mini-tts` a `tts-1*` končí 6. 1. 2027. Každá replika = jedno spojení (hlas nejde v session měnit), PCM16 24 kHz se složí do WAV. Tokeny zapíše `record_usage` (`base/usage.py`). Realtime model je konverzační, prompt ho drží u doslovného čtení, ale přepis v `podcast_transcript` je scénář, ne to, co opravdu řekl.
-- `enrich_modules` volá LLM v `ThreadPoolExecutor`. Ten `ContextVar` nepřenáší, takže tyto tokeny se zapíšou s `user_id = NULL`.
-- `embedding_generator` jde jen pro kurz ve stavu `approved`. Nejdřív smaže staré chunky kurzu, pak vkládá nové. Není to jedna transakce.
-- Wiki indexace staré chunky nemaže. ID je `<název stránky>_<index>`, takže zkrácená nebo smazaná stránka nechá v indexu staré chunky.
-- `course_generator/__main__.py` je nefunkční pozůstatek. Volá graf bez `course_id` a `db`.
+- `embedding_generator` jde jen pro kurz ve stavu `approved`. Nejdřív spočítá embeddingy všech chunků (selhání OpenAI nic nezmění), pak je upsertne (ID `<learn_id>_<index>`) a až nakonec smaže chunky kurzu, které v nové sadě nejsou. Zápis do PGVectoru a mazání nejsou jedna transakce: pád mezi nimi nechá staré i nové chunky vedle sebe do dalšího běhu.
+- Kartičky: soudce (`_judge`) je jen filtr kvality. Když selže (chybí klíč `module_flashcards_judge`, chyba AI, nevalidní výstup), zaloguje se warning a uloží se sada po regexu. Když soudce vyřadí všechno, je to `ValueError` (502). Kartička bez verdiktu zůstane. Přepis soudce se použije, jen když je kartička pravdivá a klíčová a přepis projde `is_bad_card`. Tokeny generátoru a soudce jdou do `ai_usage` s `agent` = klíč nastavení.
+- Wiki indexace smaže celou kolekci `wiki_embeddings` a vytvoří ji znovu (ID `<file_path>:<index>`). Není to atomické: pád uprostřed nechá index částečný.
+
+## Vylepšení
+
+- **Kartičky: kalibrace soudce** (`flashcards_generator`). Lektor ručně ohodnotí asi 50 kartiček podle stejné rubriky. Shoda se soudcem se změří Cohenovým kappa. Podle výsledku se upraví `judge_prompt.md`.

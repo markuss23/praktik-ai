@@ -28,7 +28,6 @@ services:
       - .env
     volumes:
       - ./backend:/code
-      - ./wiki_data:/wiki_data
       - ./migrations:/migrations
     networks:
       - praktikai

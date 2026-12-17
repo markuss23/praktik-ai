@@ -1,6 +1,6 @@
-
 from pydantic import BaseModel, Field
 
+from agents.flashcards_generator.schemas import Flashcards
 from agents.mindmap_generator.schemas import MindMap
 
 
@@ -95,11 +95,17 @@ class GenerateMindmapResponse(BaseModel):
     mindmap_mermaid: str = Field(..., description="Text pro mermaid `mindmap`")
 
 
+class GenerateFlashcardsResponse(BaseModel):
+    """Vygenerované kartičky modulu (už uložené k modulu)."""
+
+    flashcards: Flashcards = Field(..., description="Sada kartiček otázka/odpověď")
+
+
 class ActiveImageGeneration(BaseModel):
     """Právě běžící generování obrázku (pro obnovení sledování po refreshi stránky)."""
 
-    kind: str = Field(..., description="course | module")
-    entity_id: int = Field(..., description="course_id, resp. module_id")
+    kind: str = Field(..., description="course")
+    entity_id: int = Field(..., description="course_id")
 
 
 class LearnBlocksChatRequest(BaseModel):

@@ -7,9 +7,15 @@ import { ProfileProgressCard, ProgressItem } from '@/components/profile/ProfileP
 import { ProfileStatsGrid } from '@/components/profile/ProfileStatsGrid';
 import { ProfileBadgesCard, Badge } from '@/components/profile/ProfileBadgesCard';
 import { ProfileModulesSection } from '@/components/profile/ProfileModulesSection';
+// Kompetenční profil je dočasně skrytý
+// import { CompetenceProfileSection } from '@/components/profile/competences/CompetenceProfileSection';
 import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
 import { AiPreferencesModal } from '@/components/profile/AiPreferencesModal';
+import { AppearanceCard } from '@/components/profile/AppearanceCard';
+import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
+import { AiTokenUsageCard } from '@/components/profile/AiTokenUsageCard';
 import { ProfileTicketsCard, useSupportChat } from '@/components/tickets';
+import { NotificationCenter } from '@/components/notifications';
 import { useAuth } from '@/hooks/useAuth';
 import { useRole } from '@/hooks/useRole';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -67,7 +73,7 @@ function computeBadges(enrollments: MyEnrollment[]): Badge[] {
 
 export default function ProfilPage() {
   const { user, loading, login, isAuthenticated } = useAuth();
-  const { roleLabel } = useRole();
+  const { roleLabel, isSuperAdmin } = useRole();
   const { currentUser } = useCurrentUser();
   const [enrollments, setEnrollments] = useState<MyEnrollment[]>([]);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(true);
@@ -232,7 +238,7 @@ export default function ProfilPage() {
           <ProfileCard
             name={displayName ?? currentUser?.displayName ?? user?.name ?? user?.preferred_username ?? 'Uživatel'}
             role={roleLabel}
-            avatarSrc={avatarSrc ?? '/logo.svg'}
+            avatarSrc={avatarSrc}
             level={level}
             onEditClick={() => setEditModalOpen(true)}
           />
@@ -247,6 +253,8 @@ export default function ProfilPage() {
               <p className="text-xs text-muted-foreground">Styl komunikace AI tutora</p>
             </div>
           </Button>
+
+          <AppearanceCard />
 
           <ProfileProgressCard items={progressItems} />
 
@@ -268,6 +276,21 @@ export default function ProfilPage() {
             <ProfileStatsGrid stats={stats.items} />
           )}
 
+          {/* Spotřeba AI tokenů — jen pro superadmina */}
+          {isSuperAdmin && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+            >
+              <AiTokenUsageCard />
+            </motion.div>
+          )}
+          {
+            // Kompetenční profil je dočasně skrytý
+            // <CompetenceProfileSection enrollments={enrollments} enrollmentsLoading={enrollmentsLoading} />
+          }
+
           {/* Modules sections */}
           {enrollmentsLoading ? (
             <ProfileCoursesSkeleton />
@@ -280,8 +303,20 @@ export default function ProfilPage() {
               <ProfileModulesSection enrollments={enrollments} />
             </motion.div>
           )}
+
+          <NotificationCenter />
         </div>
       </div>
+
+      {/* Aktivita — stejná heatmapa jako na stránce Moje kurzy, přes celou šířku */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.3 }}
+        className="mt-5"
+      >
+        <ActivityHeatmap />
+      </motion.div>
 
       {/* Edit profile modal */}
       {(() => {

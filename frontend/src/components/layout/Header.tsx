@@ -17,6 +17,7 @@ import {
   NavbarNav,
 } from "@/components/ui-kit/navbar";
 import { Logo } from "@/components/ui-kit/logo";
+import { Hint } from "@/components/ui/Hint";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useRole } from "@/hooks/useRole";
@@ -27,6 +28,7 @@ type NavItem = { href: string; label: string; auth?: boolean; lector?: boolean }
 
 const NAV: NavItem[] = [
   { href: ROUTES.HOME, label: "Home" },
+  { href: ROUTES.COURSE_CATALOG, label: "Kurzy" },
   { href: "/moje-kurzy", label: "Moje kurzy", auth: true },
   { href: ROUTES.PUBLIC_DATABASE, label: "Veřejná databáze" },
   { href: "/odmeny", label: "Odměny" },
@@ -84,7 +86,7 @@ const ACTIVE_ROW = "bg-[#5AAC78]/12 text-[var(--nav-fg)]";
  * Oproti kitu je štíhlejší (64 px místo 80/96) a ladí s hero úvodní stránky:
  * - na úvodní stránce je úplně nahoře průhledná (hero pod ni podjíždí);
  *   jakmile se začne scrollovat, dostane plné světlé pozadí celá lišta;
- * - vodorovné logo z kitu (`Logo`) a hned vedle něj navigace — bez pilulek,
+ * - wordmark z kitu (`Logo` bez značky) a hned vedle něj navigace — bez pilulek,
  *   aktivní položka má pod sebou značkovou linku;
  * - v plném stavu spodní hrana ve značkovém přechodu, do stran mizí;
  * - přihlašovací CTA je plná petrolejová pilulka z palety hero.
@@ -139,13 +141,14 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
 
+  // Landing page je navrzena jen ve svetle variante, lista nad ni drzi svetle tokeny i v tmavem rezimu
   return (
-    <Navbar className={cn(NAV_BASE, transparent ? NAV_TRANSPARENT : NAV_SOLID)}>
+    <Navbar className={cn(NAV_BASE, transparent ? NAV_TRANSPARENT : NAV_SOLID, isHome && "light")}>
       <NavbarBar className="h-16 sm:h-16">
         {/* Logo a navigace vlevo u sebe, akce vpravo. */}
         <div className="flex min-w-0 items-center gap-6 xl:gap-10">
           <NavbarBrand render={<Link href={ROUTES.HOME} />} aria-label="PRAKTIK-AI — úvodní stránka">
-            <Logo />
+            <Logo mark={false} />
           </NavbarBrand>
 
           <NavbarNav className="gap-0.5 md:hidden lg:flex">
@@ -167,22 +170,26 @@ export function Header() {
             <div aria-hidden className="size-9 animate-pulse rounded-full bg-[var(--nav-hover)]" />
           ) : isAuthenticated ? (
             <>
-              <NavbarAction
-                size="default"
-                render={<Link href={ROUTES.PROFILE} />}
-                title={displayName ?? "Můj profil"}
-                aria-label={displayName ? undefined : "Můj profil"}
-                className={cn(isActive(ROUTES.PROFILE) && "bg-[var(--nav-hover)] text-[var(--nav-fg)]")}
-              >
-                <UserRound />
-                {displayName && (
-                  // Až od xl — mezi lg a xl by se s šesti odkazy lišta nevešla.
-                  <span className="hidden max-w-[140px] truncate xl:inline">{displayName}</span>
-                )}
-              </NavbarAction>
-              <NavbarAction onClick={logout} aria-label="Odhlásit se" title="Odhlásit se">
-                <LogOut />
-              </NavbarAction>
+              <Hint label={displayName ? `Můj profil (${displayName})` : "Můj profil"} side="bottom">
+                <NavbarAction
+                  size="default"
+                  render={<Link href={ROUTES.PROFILE} />}
+                  // Jmeno je videt az od xl, pod tim nese nazev odkazu aria-label
+                  aria-label={displayName ? `Můj profil, ${displayName}` : "Můj profil"}
+                  className={cn(isActive(ROUTES.PROFILE) && "bg-[var(--nav-hover)] text-[var(--nav-fg)]")}
+                >
+                  <UserRound />
+                  {displayName && (
+                    // Až od xl — mezi lg a xl by se s šesti odkazy lišta nevešla.
+                    <span className="hidden max-w-[140px] truncate xl:inline">{displayName}</span>
+                  )}
+                </NavbarAction>
+              </Hint>
+              <Hint label="Odhlásit se" side="bottom">
+                <NavbarAction onClick={logout} aria-label="Odhlásit se">
+                  <LogOut />
+                </NavbarAction>
+              </Hint>
             </>
           ) : (
             <NavbarCta onClick={() => login()} className={LOGIN_CTA}>

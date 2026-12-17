@@ -1,4 +1,4 @@
-"""Wiki indexovací agent (clone/pull GitHub wiki -> embeddings)."""
+"""Wiki indexovací agent (wiki.md modulů backendu -> embeddings)."""
 
 from agents.wiki.agent.graph import create_graph
 

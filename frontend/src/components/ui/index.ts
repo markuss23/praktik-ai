@@ -12,7 +12,9 @@ export {
   AccordionTrigger,
   AccordionContent,
 } from "../ui-kit/accordion";
-export { Button, buttonVariants } from "../ui-kit/button";
+// Button z kitu obaleny tooltipem pro ikonova tlacitka (viz ./Button)
+export { Button, type ButtonProps } from "./Button";
+export { buttonVariants } from "../ui-kit/button";
 export { Badge, badgeVariants, type BadgeVariant } from "../ui-kit/badge";
 export {
   Alert,
@@ -84,6 +86,7 @@ export {
 export { Checkbox } from "../ui-kit/checkbox";
 export { RadioGroup, RadioGroupItem } from "../ui-kit/radio-group";
 export { Switch } from "../ui-kit/switch";
+export { SegmentedControl, SegmentedControlItem } from "../ui-kit/segmented-control";
 export {
   Progress,
   ProgressTrack,
@@ -129,9 +132,20 @@ export { FilterMultiSelect } from "./FilterMultiSelect";
 export { CatalogSelect, type CatalogOption } from "./CatalogSelect";
 export { CatalogMultiSelect, type CatalogOptionGroup } from "./CatalogMultiSelect";
 export { CategoryGroup, CourseCategories, MaterialCategories, ModuleCategories } from "./CategoryTags";
-export { CourseCard } from "./CourseCard";
-export { CourseRow } from "./CourseRow";
+export { CourseCard, CourseCardSkeleton } from "./CourseCard";
+export { CourseIconCard, CourseIconCardSkeleton, courseCover } from "./CourseIconCard";
+export { CourseRow, CourseRowSkeleton } from "./CourseRow";
+export type { CourseCover, CourseItemProps, CourseStatus } from "./CourseItemParts";
+export {
+  CategoryBubble,
+  CourseMeta,
+  CourseProgressBlock,
+  courseCategoryLabel,
+  getCourseStatus,
+  modulesWord,
+} from "./CourseItemParts";
 export { StatusBadge, PublishBadge, ModuleActiveBadge, GeneratingBadge } from "./Badge";
+export { Hint } from "./Hint";
 export { Modal } from "./Modal";
 export { ConfirmModal, type ConfirmVariant } from "./ConfirmModal";
 export { RichTextEditor, useRichTextEditor } from "./RichTextEditor";
@@ -141,7 +155,6 @@ export {
   ReviewCardsSkeleton,
   AiMentorSkeleton,
   PageSpinner,
-  CourseDetailSkeleton,
   ProfileSkeleton,
   MaterialDetailSkeleton,
   MaterialGridSkeleton,
@@ -155,3 +168,5 @@ export {
 // ne na kitovém Base UI toastu — ten je zatím jen v showcase na /ui-kit.
 export { ToastProvider, useToast, parseApiErrorMessage } from "./Toast";
 export type { Toast, ToastAction, ToastVariant } from "./Toast";
+// Svetly/tmavy rezim, provider je v app/layout.tsx
+export { ThemeProvider, useTheme } from "./ThemeProvider";

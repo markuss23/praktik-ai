@@ -20,14 +20,15 @@ import {
 import { useRole } from '@/hooks/useRole';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { REVIEW_COUNT_EVENT } from '@/components/admin/AdminSidebar';
-import { ArrowLeft, ArrowRight, BookOpenText, Check, CheckCircle, Dumbbell, Gavel, Headphones, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpenText, Check, CheckCircle, Dumbbell, Gavel, Info, Sparkles } from 'lucide-react';
 import { ReviewModuleMaterials } from '@/components/admin/ReviewModuleMaterials';
-import { hasMindmap, hasPodcast } from '@/lib/module-materials';
+import { hasFlashcards, hasMindmap, hasPodcast } from '@/lib/module-materials';
 import {
   Alert,
   AlertDescription,
   Badge,
   Button,
+  Hint,
   ModuleCategories,
   PageSpinner,
   Tabs,
@@ -219,7 +220,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
   const totalBlocks = learnBlocks.length;
   const currentBlock = learnBlocks[blockIndex];
   const currentBlockHtml = useMemo(() => sanitizeHtml(currentBlock?.content ?? ''), [currentBlock?.content]);
-  const selectedHasMaterials = !!selectedModule && (hasPodcast(selectedModule) || hasMindmap(selectedModule));
+  const selectedHasMaterials = !!selectedModule && (hasPodcast(selectedModule) || hasMindmap(selectedModule) || hasFlashcards(selectedModule));
 
   // Části ke kontrole (bez Rozhodnutí)
   const parts: ReviewPart[] = [
@@ -288,7 +289,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
         : activeTab === 'handbook'
           ? blockIndex < totalBlocks - 1
             ? 'Další stránka'
-            : selectedHasMaterials ? 'Pokračovat na podcast a mapu' : 'Pokračovat na procvičování'
+            : selectedHasMaterials ? 'Pokračovat na AI materiály' : 'Pokračovat na procvičování'
           : activeTab === 'materials'
             ? 'Pokračovat na procvičování'
             : moduleIndex < modules.length - 1 ? 'Další modul' : 'Pokračovat na závěrečný test';
@@ -318,7 +319,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
     if (step === 'decision') return { label: 'Celý kurz', moduleId: firstModuleId, contentType: COURSE_GENERAL_FEEDBACK };
     if (!selectedModule) return { label: '' };
     if (activeTab === 'practice') return { label: 'Procvičování', moduleId: selectedModule.moduleId, contentType: 'practice' };
-    if (activeTab === 'materials') return { label: 'Podcast a mapa', moduleId: selectedModule.moduleId, contentType: AI_MATERIALS_FEEDBACK };
+    if (activeTab === 'materials') return { label: 'AI materiály', moduleId: selectedModule.moduleId, contentType: AI_MATERIALS_FEEDBACK };
     return totalBlocks > 0
       ? {
           label: `Příručka – str. ${blockIndex + 1}`,
@@ -367,7 +368,8 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
       clearVisited(courseId);
       window.dispatchEvent(new CustomEvent(REVIEW_COUNT_EVENT));
       setApprovedTransition(true);
-      setTimeout(() => router.push('/admin/review'), 1400);
+      // Seznam pak rozbali Schvaleno, kde jde kurz rovnou publikovat
+      setTimeout(() => router.push(`/admin/review?schvaleno=${courseId}`), 1400);
       return true;
     } catch (err) {
       toast.error(err, 'Kurz se nepodařilo schválit.');
@@ -449,7 +451,8 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
       <StepFrame
         label={stepOf(1, totalSteps)}
         title="Souhrn kurzu"
-        description="Zkontrolujte popis, zařazení a náhledový obrázek kurzu."
+        // AI obrázky jsou dočasně vypnuté, původně "Zkontrolujte popis, zařazení a náhledový obrázek kurzu."
+        description="Zkontrolujte popis a zařazení kurzu."
         bodyRef={bodyRef}
         footer={<>{footerNav}{nextButton}</>}
       >
@@ -531,8 +534,8 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
                 </TabsTrigger>
                 {selectedHasMaterials && (
                   <TabsTrigger value="materials" className={MODULE_TAB}>
-                    <Headphones size={14} />
-                    Podcast a mapa
+                    <Sparkles size={14} />
+                    AI materiály
                   </TabsTrigger>
                 )}
                 <TabsTrigger value="practice" className={MODULE_TAB}>
@@ -610,9 +613,11 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
         >
           <div className="p-3 border-b border-border flex items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground">Kontrola kurzu</h2>
-            <span className="text-xs text-muted-foreground" title="Otevřené části kurzu">
-              {parts.filter((p) => p.visited).length}/{parts.length}
-            </span>
+            <Hint label="Otevřené části kurzu">
+              <span className="text-xs text-muted-foreground">
+                {parts.filter((p) => p.visited).length}/{parts.length}
+              </span>
+            </Hint>
           </div>
           <div className="flex-1 overflow-y-auto">
             {parts.map((part) => (
@@ -704,7 +709,7 @@ export function ReviewCourseView({ courseId }: ReviewCourseViewProps) {
               </motion.div>
               <div className="text-center">
                 <p className="text-lg font-semibold text-foreground">Kurz schválen</p>
-                <p className="text-sm text-muted-foreground mt-1">Vracím vás na přehled…</p>
+                <p className="text-sm text-muted-foreground mt-1">Vracím vás na přehled, kde ho můžete publikovat…</p>
               </div>
             </motion.div>
           </motion.div>

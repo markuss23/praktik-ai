@@ -1,6 +1,5 @@
 from datetime import datetime
 
-from pydantic import BaseModel
 
 from api.enums import MentorScope
 from api.src.common.schemas import ORMModel
@@ -29,10 +28,3 @@ class SystemSettingResponse(ORMModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
-
-
-class SystemSettingUpdate(BaseModel):
-    name: str | None = None
-    model: str | None = None
-    prompt: str | None = None
-    description: str | None = None

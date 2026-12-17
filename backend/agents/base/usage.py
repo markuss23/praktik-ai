@@ -17,6 +17,8 @@ from langchain_core.outputs import LLMResult
 class UsageContext:
     user_id: int | None
     endpoint: str | None
+    # HMAC IP adresy, jen u anonymních volání (limit dotazů veřejného wiki chatu)
+    ip_hash: str | None = None
 
 
 usage_context: ContextVar[UsageContext | None] = ContextVar(
@@ -79,6 +81,7 @@ def record_usage(
             AiUsage(
                 user_id=ctx.user_id,
                 endpoint=ctx.endpoint,
+                ip_hash=ctx.ip_hash,
                 agent=agent,
                 model=model,
                 input_tokens=input_tokens,

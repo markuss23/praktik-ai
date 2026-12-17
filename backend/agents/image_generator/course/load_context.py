@@ -44,6 +44,7 @@ def load_course_context_node(
         title=course.title,
         description=course.description,
         summary=course.summary,
+        block_code=block.code if block else None,
         block_name=block.name if block else None,
         block_description=block.description if block else None,
         target_name=target.name if target else None,
