@@ -160,3 +160,121 @@ def test_publish_only_approved_or_archived_400(client, lector, make_course):
     r = client.put(f"{URL}/{course.course_id}/published", params={"is_published": True})
 
     assert r.status_code == 400
+
+
+def test_export(client, db, lector, guarantor, make_user, make_course):
+    """Export struktury: moduly, příručka, testy v pořadí kroků a rozložené otázky;
+    garant smí, cizí lektor ne."""
+    from io import BytesIO
+
+    import openpyxl
+
+    from api.enums import AssessmentContext
+
+    course = make_course(description="Anotace kurzu")
+    module = models.Module(course_id=course.course_id, title="Modul A")
+    db.add(module)
+    db.flush()
+    db.add(
+        models.LearnBlock(
+            module_id=module.module_id,
+            title="Příručka",
+            content="<h2>Nadpis</h2><p>Odstavec &amp; text</p>",
+        )
+    )
+    db.add_all(
+        [
+            models.CourseAssessment(
+                course_id=course.course_id,
+                module_id=module.module_id,
+                assessment_type_code="closed_questions",
+                context=AssessmentContext.assessment,
+                settings={
+                    "questions": [
+                        {
+                            "question": "2 + 2?",
+                            "options": ["3", "4"],
+                            "correct_index": 1,
+                        }
+                    ],
+                    "max_attempts": 1,
+                    "pass_threshold": 1.0,
+                },
+            ),
+            models.CourseAssessment(
+                course_id=course.course_id,
+                module_id=module.module_id,
+                assessment_type_code="matching",
+                context=AssessmentContext.practice,
+                settings={"pairs": [{"term": "LLM", "definition": "Jazykový model"}]},
+            ),
+            models.CourseAssessment(
+                course_id=course.course_id,
+                assessment_type_code="closed_questions_ai",
+                context=AssessmentContext.course_final,
+                settings={"question_count": 5},
+            ),
+        ]
+    )
+    db.flush()
+
+    url = f"{URL}/{course.course_id}/export"
+    client.login_as(lector)
+    r = client.get(url)
+    assert r.status_code == 200, r.text
+    assert "attachment" in r.headers["content-disposition"]
+
+    wb = openpyxl.load_workbook(BytesIO(r.content))
+    assert wb.sheetnames == [
+        "Kurz",
+        "Moduly",
+        "Modul A",
+        "Kartičky",
+        "Zdroje",
+    ]
+    kurz = list(wb["Kurz"].iter_rows(min_row=2, values_only=True))
+    assert ("Popis", "Anotace kurzu") in kurz
+    assert ("Počet modulů", 1) in kurz
+    # Závěrečný test kurzu je na listu Kurz
+    assert (
+        "Závěrečný test kurzu",
+        "closed_questions_ai – Uzavřené otázky generované AI",
+    ) in kurz
+    assert ("Další parametry", '{"question_count": 5}') in kurz
+    assert wb["Moduly"]["B2"].value == "Modul A"
+    # Přehled testování modulu po krocích
+    moduly = list(wb["Moduly"].iter_rows(values_only=True))
+    steps = dict(zip(moduly[0][-3:], moduly[1][-3:], strict=True))
+    assert steps == {
+        "Vstupní test": None,
+        "Procvičování": "matching – Přiřazování",
+        "Test modulu": "closed_questions – Uzavřené otázky",
+    }
+
+    # List modulu jako u studenta: příručka (HTML → text po odstavcích)
+    # → procvičování → test modulu, u testů otázky
+    modul = [r for r in wb["Modul A"].iter_rows(min_row=2, values_only=True) if any(r)]
+    start = modul.index(("Příručka", "Příručka"))
+    rows = [
+        (k, v) for k, v in modul[start:] if k not in ("ID testu", "Zapnutý", "Povinný")
+    ]
+    assert rows == [
+        ("Příručka", "Příručka"),
+        (None, "Nadpis"),
+        (None, "Odstavec & text"),
+        ("Procvičování", "matching – Přiřazování"),
+        ("Otázka 1", "LLM"),
+        ("Správná odpověď", "Jazykový model"),
+        ("Test modulu", "closed_questions – Uzavřené otázky"),
+        ("Práh úspěchu", 1),
+        ("Max. pokusů", 1),
+        ("Otázka 1", "2 + 2?"),
+        ("Možnosti", "3\n4"),
+        ("Správná odpověď", "4"),
+    ]
+
+    client.login_as(guarantor)
+    assert client.get(url).status_code == 200
+
+    client.login_as(make_user("lector"))
+    assert client.get(url).status_code == 403

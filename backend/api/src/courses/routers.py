@@ -51,6 +51,7 @@ from api.src.courses.controllers import (
     upload_course_image,
     delete_course_image,
     get_course_image,
+    export_course,
 )
 from api.database import SessionLocal, SessionSqlSessionDependency
 from agents.embedding_generator import create_graph as create_embedding_graph
@@ -340,6 +341,27 @@ async def endp_create_course_link(
 ) -> CourseLink:
     """Vytvoří odkaz ke kurzu"""
     return create_course_link(db, course_id, url, user)
+
+
+@router.get(
+    "/{course_id}/export",
+    operation_id="export_course",
+    dependencies=[require_role("lector")],
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+        }
+    },
+)
+async def endp_export_course(
+    course_id: int, db: SessionSqlSessionDependency, user: CurrentUser
+) -> Response:
+    """Stáhne celou strukturu kurzu jako Excel (vlastník, garant, superadmin)."""
+    content, filename = export_course(db, course_id, user)
+    return attachment_response(content, filename)
 
 
 @router.get("/{course_id}/links", operation_id="list_course_links")

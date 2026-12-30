@@ -32,6 +32,7 @@ from api.src.courses.controllers.image import (
     delete_course_image,
     get_course_image,
 )
+from api.src.courses.controllers.export import export_course
 
 __all__ = [
     # Create operations
@@ -56,4 +57,6 @@ __all__ = [
     "upload_course_image",
     "delete_course_image",
     "get_course_image",
+    # Export
+    "export_course",
 ]
