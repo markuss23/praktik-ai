@@ -8,7 +8,7 @@ from agents.wiki.mentor.state import WikiMentorState, ChunkData
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_MODEL = "gpt-6-luna"
 
 DEFAULT_PROMPT = (
     "Jsi asistent, který odpovídá na otázky o projektu POUZE na základě "
@@ -71,7 +71,8 @@ def generate_answer_node(state: WikiMentorState) -> WikiMentorState:
         default_model=DEFAULT_MODEL,
         default_prompt=DEFAULT_PROMPT,
     )
-    llm = create_chat_llm(cfg.model, agent=cfg.key, temperature=0.3)
+    # Bez temperature: reasoning modely (gpt-6-*) ji odmítají s 400.
+    llm = create_chat_llm(cfg.model, agent=cfg.key)
 
     messages: list[SystemMessage | HumanMessage] = [
         SystemMessage(content=f"{cfg.prompt}\n\n{PUBLIC_CHAT_RULES}"),

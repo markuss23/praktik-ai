@@ -39,13 +39,13 @@ Kde jsou prompty:
 | `course_summarizer`, `course_planner`, `course_module_enricher`, `open_question_evaluator` | `system_setting.prompt` | ne |
 | `mentor_router`, `mentor_reranker`, `mentor_answer` | soubory `mentor/*.md`, sloupec `prompt` je prázdný a nečte se | ne (model musí být v DB) |
 | `image_generator_prompt` | `system_setting.prompt`, ale v seedu nejsou | `claude-sonnet-5` + `render_system_prompt(...)` |
-| `image_generator_model` | jen sloupec `model` (OpenAI image model) | `gpt-image-2` |
+| `image_generator_model` | jen sloupec `model` (OpenAI image model) | `gpt-image-2.6-sunburst` |
 | `module_podcast_script` | soubor `podcast_generator/prompt.md`, z DB se čte jen model | ne (model musí být v DB) |
 | `module_podcast_tts_model` | jen sloupec `model` (OpenAI Realtime model, např. `gpt-realtime-2.1-mini`) | ne (model musí být v DB) |
 | `module_mindmap` | soubor `mindmap_generator/prompt.md`, z DB se čte jen model | ne (model musí být v DB) |
 | `module_flashcards` | soubor `flashcards_generator/prompt.md`, z DB se čte jen model. Do existující DB ho vloží migrace `0042_module_flashcards.sql`. | ne (model musí být v DB) |
 | `module_flashcards_judge` | soubor `flashcards_generator/judge_prompt.md`, z DB se čte jen model. Do existující DB ho vloží migrace `0043_flashcards_judge.sql`. | ne, ale chybějící klíč generování neshodí (viz Pozor na) |
-| `wiki_mentor_answer` | `system_setting.prompt`, v seedu není | `gpt-4o-mini` + `DEFAULT_PROMPT` |
+| `wiki_mentor_answer` | `system_setting.prompt`, v seedu není | `gpt-6-luna` + `DEFAULT_PROMPT` |
 
 Výchozí hodnoty jsou v `SYSTEM_SETTINGS` v `api/seed.py`. `seed_db()` je vloží jen do prázdné tabulky. Změny v seedu se do existující DB propíšou skriptem:
 
@@ -57,7 +57,7 @@ python -m scripts.update_system_settings course_planner  # jen vybrané
 
 Skript přepíše `name`, `model`, `prompt`, `description`. Nastavení jde měnit jen tímto skriptem nebo migrací. Superadmin je přes `GET /superadmin/settings` jen čte.
 
-Embeddingy jsou napevno `text-embedding-3-large` (`vector_store.py`, `wiki/vector_store.py`). Převod souborů v `base/loaders/base.py` volá napevno `gpt-4o-transcribe` (audio/video) a `gpt-4o` (popis obrázků v MarkItDown).
+Embeddingy jsou napevno `text-embedding-3-large` (`vector_store.py`, `wiki/vector_store.py`). Převod souborů v `base/loaders/base.py` volá napevno `gpt-transcribe` (audio/video) a `gpt-6-luna` (popis obrázků v MarkItDown).
 
 ## Mentor (RAG)
 
@@ -140,7 +140,7 @@ flowchart TD
 
 - Prompty mentora jsou v `.md` souborech. `prompt` u `mentor_*` v DB se nečte, čte se jen model.
 - `get_llm_config` bez defaultů spadne, když klíč v DB chybí (`course_*`, `mentor_answer`, `mentor_reranker`, `open_question_evaluator`, `module_podcast_*`, `module_mindmap`, `module_flashcards`). U `mentor_router` chybu zachytí fallback `needs_retrieval=True`.
-- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text` (včetně popisu obrázků přes MarkItDown s `gpt-4o`).
+- Generování obrázku volá OpenAI Images API přímo (`clients/openai_client.py`). Image model musí začínat `gpt-image` nebo být `chatgpt-image-latest`. Tyto tokeny se do `ai_usage` nezapisují, stejně jako embeddingy a `file_to_text` (včetně popisu obrázků přes MarkItDown s `gpt-6-luna`).
 - Hlas podcastu jde přes Realtime API (WebSocket, balík `websockets`), ne přes Speech API: `gpt-4o-mini-tts` a `tts-1*` končí 6. 1. 2027. Každá replika = jedno spojení (hlas nejde v session měnit), PCM16 24 kHz se složí do WAV. Tokeny zapíše `record_usage` (`base/usage.py`). Realtime model je konverzační, prompt ho drží u doslovného čtení, ale přepis v `podcast_transcript` je scénář, ne to, co opravdu řekl.
 - `embedding_generator` jde jen pro kurz ve stavu `approved`. Nejdřív spočítá embeddingy všech chunků (selhání OpenAI nic nezmění), pak je upsertne (ID `<learn_id>_<index>`) a až nakonec smaže chunky kurzu, které v nové sadě nejsou. Zápis do PGVectoru a mazání nejsou jedna transakce: pád mezi nimi nechá staré i nové chunky vedle sebe do dalšího běhu.
 - Kartičky: soudce (`_judge`) je jen filtr kvality. Když selže (chybí klíč `module_flashcards_judge`, chyba AI, nevalidní výstup), zaloguje se warning a uloží se sada po regexu. Když soudce vyřadí všechno, je to `ValueError` (502). Kartička bez verdiktu zůstane. Přepis soudce se použije, jen když je kartička pravdivá a klíčová a přepis projde `is_bad_card`. Tokeny generátoru a soudce jdou do `ai_usage` s `agent` = klíč nastavení.

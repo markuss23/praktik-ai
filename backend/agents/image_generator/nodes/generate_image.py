@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 # Klíč v system_setting, jehož sloupec model určuje OpenAI image model
 IMAGE_MODEL_SETTING_KEY = "image_generator_model"
-DEFAULT_IMAGE_MODEL = "gpt-image-2"
+DEFAULT_IMAGE_MODEL = "gpt-image-2.6-sunburst"
 
 
 def get_image_model(db) -> str:

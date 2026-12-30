@@ -4,8 +4,8 @@ import httpx
 from openai import AsyncOpenAI
 
 # Výpis možných modelů pro generování obrázků (OpenAI)
-# gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2, gpt-image-1.5,
-# gpt-image-1, gpt-image-1-mini, chatgpt-image-latest
+# gpt-image-2.6-sunburst, gpt-image-2.6-flare, gpt-image-2.5-sunburst,
+# gpt-image-2.5-flare
 
 # Cover kurzu je čtverec 1:1 
 OPENAI_SIZE = "1024x1024"
@@ -18,7 +18,7 @@ async def generate_image_openai(model_name: str, prompt: str) -> str:
     se obrázek stáhne, aby byl výstup pro všechny modely jednotný.
 
     Args:
-        model_name: OpenAI image model, např. "gpt-image-1".
+        model_name: OpenAI image model, např. "gpt-image-2.6-sunburst".
         prompt: Finální image prompt.
     """
     client = AsyncOpenAI()

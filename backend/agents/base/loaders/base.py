@@ -39,18 +39,18 @@ def file_to_text(content: bytes, filename: str) -> str:
     """Převede obsah souboru na text (Markdown).
 
     Audio/video se přepíše přes OpenAI, ostatní formáty (PDF, DOCX, PPTX,
-    XLSX, HTML, obrázky, ...) převede MarkItDown; obrázky popíše gpt-4o.
+    XLSX, HTML, obrázky, ...) převede MarkItDown; obrázky popíše gpt-6-luna.
     """
     client = OpenAI()
     suffix = Path(filename).suffix.lower()
 
     if suffix in AUDIO_VIDEO:
         return client.audio.transcriptions.create(
-            model="gpt-4o-transcribe",
+            model="gpt-transcribe",
             file=(filename, content),
         ).text
 
-    md = MarkItDown(llm_client=client, llm_model="gpt-4o")
+    md = MarkItDown(llm_client=client, llm_model="gpt-6-luna")
     return md.convert_stream(
         io.BytesIO(content),
         stream_info=StreamInfo(extension=suffix, filename=filename),

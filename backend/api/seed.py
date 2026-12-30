@@ -833,7 +833,7 @@ SYSTEM_SETTINGS: list[dict[str, str]] = [
     {
         "key": "image_generator_model",
         "name": "Image generátor – obrázkový model",
-        "model": "gpt-image-2",
+        "model": "gpt-image-2.6-sunburst",
         "prompt": "",
         "description": "LLM pro generování obrázků z textového popisu.",
     },
@@ -973,7 +973,7 @@ COURSE_SUBJECTS: list[dict[str, str]] = [
 
 
 # Ceník AI modelů v USD za 1M tokenů (input, output, cache_read).
-# Stejné výchozí hodnoty vkládá migrace 0030_ai_model_price.sql.
+# Stejné výchozí hodnoty vkládají migrace 0035_ai_model_price.sql a 0044_replace_retired_models.sql.
 AI_MODEL_PRICES: list[dict] = [
     {
         "model": m,
@@ -993,7 +993,9 @@ AI_MODEL_PRICES: list[dict] = [
         ("gpt-5-mini", "0.25", "2", "0.025"),
         ("gpt-5.2", "1.75", "14", "0.175"),
         ("gpt-5.4", "2.50", "15", "0.25"),
+        ("gpt-6-luna", "0.10", "0.50", "0.01"),
         ("gpt-image-2", "5", "30", "1.25"),
+        ("gpt-image-2.6-sunburst", "5", "30", "1.25"),
         # Hlas podcastu: vstup je text, výstup audio
         ("gpt-realtime-2.1-mini", "0.60", "20", "0.06"),
     ]
